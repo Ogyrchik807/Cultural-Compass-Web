@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f5f5f7">
+<title>Культурный компас · Нижний Новгород</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.6.1/dist/maplibre-gl.css">
+<style>
+:root{
+  --bg:#f5f5f7;
+  --surface:#ffffff;
+  --ink:#1d1d1f;
+  --muted:#86868b;
+  --line:rgba(0,0,0,.08);
+  --accent:#0071e3;
+  --sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Helvetica Neue","Segoe UI",sans-serif;
+  --display:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue","Segoe UI",sans-serif;
+  --sheet:min(62dvh,36rem);
+  --shadow:0 8px 28px rgba(0,0,0,.08);
+  --radius:24px;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.47;-webkit-font-smoothing:antialiased}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.app{height:100dvh;display:flex;flex-direction:column;overflow:hidden;background:var(--bg)}
+.topbar{
+  display:flex;align-items:center;gap:1rem;padding:.7rem 1.25rem;flex:none;
+  background:rgba(251,251,253,.72);
+  -webkit-backdrop-filter:saturate(180%) blur(20px);
+  backdrop-filter:saturate(180%) blur(20px);
+  border-bottom:1px solid var(--line);
+  position:relative;z-index:5;
+}
+.brand{display:flex;align-items:center;gap:.7rem;min-width:0}
+.mark{width:1.85rem;height:1.85rem;border-radius:8px;flex:none;display:block}
+.brand h1{margin:0;font-family:var(--display);font-size:1.05rem;font-weight:600;letter-spacing:-.03em;line-height:1.1}
+.brand small{display:block;color:var(--muted);font-size:.72rem;font-weight:400;letter-spacing:-.01em;margin-top:.05rem}
+.top-actions{margin-left:auto;display:flex;gap:.45rem;align-items:center}
+.workspace{flex:1;min-height:0;display:grid;grid-template-columns:minmax(22rem,28rem) minmax(0,1fr)}
+.sidebar{background:#fff;border-right:1px solid var(--line);min-height:0;display:flex;flex-direction:column}
+.side-head{display:flex;gap:.5rem;align-items:center;padding:.85rem 1rem .7rem;flex:none}
+.body{flex:1;min-height:0;overflow:auto}
+.panel{display:flex;flex-direction:column;gap:1.05rem;padding:1.15rem 1.15rem 2.4rem}
+.map-wrap{position:relative;min-width:0;min-height:0;height:100%;background:#e8e8ed}
+#map{position:absolute;inset:0}
+.map-tools{position:absolute;z-index:2;top:1rem;left:1rem}
+.map-status{position:absolute;z-index:2;top:42%;left:50%;transform:translate(-50%,-50%);margin:0;padding:.7rem 1.1rem;border-radius:999px;background:rgba(255,255,255,.82);backdrop-filter:blur(16px);color:var(--ink);box-shadow:var(--shadow);font-size:.9rem}
+.offline{margin:0;padding:.6rem 1.25rem;background:#1d1d1f;color:#f5f5f7;font-size:.88rem}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;min-height:2.5rem;padding:.35rem 1rem;border-radius:999px;border:1px solid transparent;background:#f5f5f7;font-weight:500;font-size:.92rem;letter-spacing:-.015em;text-decoration:none;color:var(--ink);transition:background .2s ease,transform .2s ease}
+.btn:hover{background:#e8e8ed}
+.btn.primary{background:var(--accent);color:#fff}
+.btn.primary:hover{background:#0077ed}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.icon-btn{width:2.5rem;height:2.5rem;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.8);display:grid;place-items:center;color:var(--ink)}
+.seg{display:flex;align-items:center;gap:.15rem;padding:.18rem;border-radius:999px;background:rgba(0,0,0,.05);min-width:0;flex:1;border:0}
+.seg button{flex:1 1 auto;min-height:2.15rem;border:0;border-radius:999px;background:transparent;color:#1d1d1f;font-weight:500;font-size:.8rem;letter-spacing:-.015em;padding:0 .7rem;white-space:nowrap}
+.seg button.on{background:#fff;color:#1d1d1f;box-shadow:0 1px 4px rgba(0,0,0,.12),0 0 0 .5px rgba(0,0,0,.04)}
+.chips{display:flex;gap:.4rem;overflow-x:auto;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;min-height:2.15rem;padding:.25rem .85rem;border-radius:999px;border:0;background:rgba(0,0,0,.05);color:#1d1d1f;font-weight:500;font-size:.84rem;letter-spacing:-.015em}
+.chip.on{background:#1d1d1f;color:#fff}
+.field{width:100%;min-height:2.75rem;padding:.65rem 1rem;border-radius:14px;border:0;background:#f5f5f7;color:var(--ink);letter-spacing:-.015em}
+.field::placeholder{color:var(--muted)}
+.note{margin:0;color:var(--muted);font-size:.95rem;letter-spacing:-.014em;line-height:1.45}
+.note.warn{color:var(--ink);background:#f5f5f7;border-radius:16px;padding:.85rem 1rem}
+.list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.7rem}
+.card{display:flex;gap:.9rem;width:100%;text-align:left;padding:.55rem;border-radius:var(--radius);border:0;background:#fff;color:inherit;box-shadow:0 1px 2px rgba(0,0,0,.04),0 8px 24px rgba(0,0,0,.05);transition:transform .25s ease,box-shadow .25s ease}
+.card:hover{transform:translateY(-1px);box-shadow:0 10px 30px rgba(0,0,0,.08)}
+.copy{min-width:0;display:flex;flex-direction:column;gap:.2rem;padding:.35rem .35rem .35rem 0;justify-content:center}
+.title{font-weight:600;letter-spacing:-.03em;font-size:1.02rem}
+.meta{color:var(--muted);font-size:.78rem;display:flex;gap:.4rem;flex-wrap:wrap}
+.dist{color:var(--accent);font-variant-numeric:tabular-nums;font-weight:600;font-size:.84rem;letter-spacing:-.02em}
+.thumb,.hero{object-fit:cover;background:#f5f5f7}
+.thumb{width:4.6rem;height:4.6rem;border-radius:18px;flex:none}
+.hero{width:100%;aspect-ratio:16/10;border-radius:var(--radius);display:block;box-shadow:0 12px 32px rgba(0,0,0,.1)}
+.fallback{display:grid;place-items:center;color:var(--muted);background:linear-gradient(180deg,#f5f5f7,#e8e8ed);font-weight:600}
+.kicker{margin:0;color:var(--muted);letter-spacing:-.01em;font-size:.78rem;font-weight:500}
+.display{margin:0;font-family:var(--display);font-size:2rem;font-weight:600;letter-spacing:-.035em;line-height:1.05;color:#1d1d1f}
+.actions{display:flex;flex-wrap:wrap;gap:.45rem}
+.text-btn{align-self:flex-start;border:0;background:transparent;color:var(--accent);font-weight:500;min-height:2.4rem;padding:.2rem 0;letter-spacing:-.015em}
+.nearby h3{margin:.35rem 0 0;font-size:1.15rem;font-weight:600;letter-spacing:-.03em}
+.row{display:flex;justify-content:space-between;align-items:center;gap:.6rem;width:100%;min-height:2.75rem;padding:.55rem .9rem;border-radius:16px;border:0;background:#f5f5f7;text-align:left;text-decoration:none;color:inherit;flex-wrap:wrap;letter-spacing:-.015em}
+.row:hover{background:#ececf1}
+.row span:first-child{min-width:0}
+.facts{display:flex;flex-direction:column;gap:.7rem;margin:0}
+.facts dt{color:var(--muted);font-size:.72rem;letter-spacing:-.01em;font-weight:500}
+.facts dd{margin:0;letter-spacing:-.016em}
+.num{width:1.45rem;height:1.45rem;border-radius:999px;background:#1d1d1f;color:#fff;display:inline-grid;place-items:center;font-size:.7rem;font-weight:600;flex:none}
+.stop{display:flex;align-items:center;gap:.4rem}
+.stop .row{flex:1}
+.empty{color:var(--muted);text-align:center;padding:2rem .5rem;margin:0}
+.sheet-btn{display:none}
+.cc-pin{width:28px;height:38px;padding:0;border:0;background:transparent;line-height:0;display:block;filter:drop-shadow(0 3px 4px rgba(0,0,0,.22));cursor:pointer;transition:filter .28s ease}
+.cc-pin svg{width:100%;height:100%;display:block;overflow:visible;transform-origin:50% 100%;transition:transform .28s cubic-bezier(.2,.8,.2,1)}
+.cc-pin:hover,.cc-pin:focus-visible{filter:drop-shadow(0 10px 8px rgba(0,113,227,.35));z-index:8!important}
+.cc-pin:hover svg,.cc-pin:focus-visible svg{transform:translateY(-6px) scale(1.16)}
+.cc-pin-body{fill:#fff;stroke:#0071e3;stroke-width:1.8}
+.cc-pin-dot{fill:#0071e3}
+.cc-pin-num{display:none;fill:#0071e3;font-size:13px;font-weight:650;font-family:var(--sans)}
+.cc-pin.is-stop .cc-pin-dot{display:none}
+.cc-pin.is-stop .cc-pin-num{display:block}
+.cc-pin.is-on{width:34px;height:46px}
+.cc-pin.is-on .cc-pin-body{fill:#0071e3;stroke:#fff;stroke-width:2.2}
+.cc-pin.is-on .cc-pin-dot{fill:#fff}
+.cc-pin.is-on .cc-pin-num{fill:#fff}
+.cc-pin.is-on.is-stop .cc-pin-dot{display:none}
+.cc-user{width:1.15rem;height:1.15rem;display:grid;place-items:center}
+.cc-user span{width:.85rem;height:.85rem;border-radius:999px;background:var(--accent);border:2px solid #fff;box-shadow:0 0 0 6px rgba(0,113,227,.18)}
+.maplibregl-ctrl-group{border-radius:14px!important;overflow:hidden;background:rgba(255,255,255,.86)!important;backdrop-filter:blur(16px);box-shadow:var(--shadow)!important;border:1px solid rgba(255,255,255,.6)!important}
+.maplibregl-ctrl-group button{width:2.5rem!important;height:2.5rem!important}
+.maplibregl-ctrl-attrib{font-size:.65rem!important;background:rgba(255,255,255,.78)!important;color:var(--muted)!important;border-radius:10px;backdrop-filter:blur(12px)}
+.maplibregl-ctrl-attrib a{color:#1d1d1f!important}
+.walk-card{display:flex;flex-direction:column;gap:.35rem;width:100%;text-align:left;padding:1.05rem 1.1rem;border-radius:var(--radius);border:0;background:#f5f5f7;color:inherit}
+.walk-card:hover{background:#ececf1}
+.walk-card strong{font-family:var(--display);font-weight:600;font-size:1.2rem;letter-spacing:-.03em}
+.thesis{margin:0;font-size:1.02rem;letter-spacing:-.02em;color:#1d1d1f}
+.chapter{margin:0;color:var(--accent);font-size:.78rem;font-weight:600;letter-spacing:-.01em}
+@media (max-width:860px){
+  .workspace{display:block;position:relative}
+  .map-wrap{position:absolute;inset:0}
+  .sidebar{position:absolute;z-index:3;left:.55rem;right:.55rem;bottom:.55rem;height:var(--sheet);border:0;border-radius:28px;box-shadow:0 18px 50px rgba(0,0,0,.18);background:rgba(255,255,255,.92);backdrop-filter:saturate(180%) blur(22px)}
+  .sidebar.peek{height:6.6rem}
+  .sidebar.peek .body{display:none}
+  .sheet-btn{display:inline-flex;flex:none}
+  .maplibregl-ctrl-bottom-right,.maplibregl-ctrl-bottom-left{bottom:calc(var(--sheet) + .7rem)!important}
+}
+@media (max-width:520px){.find-label,.brand small{display:none}#locate{width:2.5rem;min-width:2.5rem;padding:0}#locate:before{content:"⌖"}}
+@media (prefers-reduced-motion:reduce){.card,.btn{transition:none}.cc-user span{box-shadow:none}.cc-pin,.cc-pin svg{transition:none}.cc-pin:hover svg,.cc-pin:focus-visible svg{transform:none}}
+</style>
+</head>
+<body>
+<main class="app">
+  <header class="topbar">
+    <div class="brand">
+      <img class="mark" src="icon.svg" alt="">
+      <div>
+        <h1 id="brand">Культурный компас</h1>
+        <small>Нижний Новгород</small>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button type="button" class="btn primary" id="locate"><span class="find-label">Где я</span></button>
+      <button type="button" class="btn" id="lang">EN</button>
+    </div>
+  </header>
+  <p class="offline" id="offline" hidden></p>
+  <div class="workspace">
+    <aside class="sidebar" id="side">
+      <div class="side-head">
+        <div class="seg" id="tabs"></div>
+        <button type="button" class="icon-btn sheet-btn" id="sheet" aria-label="Панель">↕</button>
+      </div>
+      <div class="body" id="panel"></div>
+    </aside>
+    <div class="map-wrap">
+      <div id="map"></div>
+      <div class="map-tools">
+        <div class="seg" id="styles"></div>
+      </div>
+      <p class="map-status" id="map-status"></p>
+    </div>
+  </div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.6.1/dist/maplibre-gl.js"></script>
+<script id="payload" type="application/json">{"places":[{"id":"kremlin","name":{"en":"Nizhny Novgorod Kremlin","ru":"Нижегородский кремль"},"description":{"en":"The main fortress of the city, founded in 1508. One of the best-preserved medieval fortresses in Russia.","ru":"Главная крепость города, основанная в 1508 году. Одна из наиболее хорошо сохранившихся средневековых крепостей России."},"lat":56.3287,"lon":44.002,"image":"photos/kremlin.jpg","category":"history","year":"1508","price":"free","kids":true,"always":true,"openDays":[],"from":null,"to":null,"hours":{"ru":"Территория открыта всегда. Это улица, площадь или двор, билет не нужен.","en":"The grounds are always open. A street, square, or yard — no ticket."}},{"id":"chkalov","name":{"en":"Chkalov Stairs","ru":"Чкаловская лестница"},"description":{"en":"A famous staircase shaped like a figure eight, leading down to the Volga River. Built in 1943.","ru":"Знаменитая лестница в форме восьмёрки, ведущая к реке Волге. Построена в 1943 году."},"lat":56.33089,"lon":44.009448,"image":"photos/chkalov.jpg","category":"culture","year":"1943","price":"free","kids":true,"always":true,"openDays":[],"from":null,"to":null,"hours":{"ru":"Открыто всегда. Есть склон, лестница или овраг.","en":"Always open. There is a slope, stairs, or a ravine."}},{"id":"christmas","name":{"en":"Christmas (Rozhdestvenskaya) Church","ru":"Рождественская церковь"},"description":{"en":"One of the most beautiful churches in Nizhny Novgorod, located at the confluence of the Oka and Volga rivers.","ru":"Одна из красивейших церквей Нижнего Новгорода, расположенная при слиянии рек Оки и Волги."},"lat":56.327306,"lon":43.984992,"image":"photos/christmas.jpg","category":"temple","year":"","price":"free","kids":true,"always":true,"openDays":[],"from":null,"to":null,"hours":{"ru":"Снаружи смотреть можно всегда. Служба идёт по расписанию храма, внутрь — без шума.","en":"The outside can be seen any time. Services follow the parish schedule. Inside, keep quiet."}},{"id":"fair","name":{"en":"Nizhny Novgorod Fair","ru":"Нижегородская ярмарка"},"description":{"en":"The site of the largest fair in the Russian Empire in the 19th century.","ru":"Место проведения крупнейшей ярмарки Российской империи в XIX веке."},"lat":56.32839171063699,"lon":43.961235738303515,"image":"photos/fair.jpg","category":"history","year":"XIX","price":"free","kids":true,"always":true,"openDays":[],"from":null,"to":null,"hours":{"ru":"Территория открыта всегда. Это улица, площадь или двор, билет не нужен.","en":"The grounds are always open. A street, square, or yard — no ticket."}},{"id":"pokrovskaya","name":{"en":"Bolshaya Pokrovskaya Street","ru":"Улица Большая Покровская"},"description":{"en":"The main pedestrian street of Nizhny Novgorod, lined with historic buildings and cafes.","ru":"Главная пешеходная улица Нижнего Новгорода с историческими зданиями и кафе."},"lat":56.317088,"lon":43.994829,"image":"photos/pokrovskaya.jpg","category":"culture","year":"","price":"free","kids":true,"always":true,"openDays":[],"from":null,"to":null,"hours":{"ru":"Территория открыта всегда. Это улица, площадь или двор, билет не нужен.","en":"The grounds are always open. A street, square, or yard — no ticket."}},{"id":"rukavishnikov","name":{"en":"Rukavishnikov Estate Museum","ru":"Усадьба Рукавишникова"},"description":{"en":"A magnificent 19th-century mansion of the Rukavishnikov family, now a museum.","ru":"Великолепный особняк XIX века семьи Рукавишниковых, ныне музей."},"lat":56.326289,"lon":44.001542,"image":"photos/rukavishnikov.jpg","category":"culture","year":"XIX","price":"paid","kids":true,"always":false,"openDays":[2,3,4,5,6,0],"from":10,"to":18,"hours":{"ru":"Ориентир: вторник–воскресенье, 10:00–18:00, понедельник выходной. Билет. Уточняйте на кассе.","en":"Guide only: Tuesday–Sunday, 10:00–18:00, closed Monday. Ticketed. Check the desk."}},{"id":"john","name":{"en":"Church of St. John the Baptist","ru":"Церковь Иоанна Предтечи"},"description":{"en":"One of the oldest Orthodox churches in Nizhny Novgorod, mentioned from the 15th century.","ru":"Одна из старейших православных церквей Нижнего Новгорода, упоминается с XV века."},"lat":56.329815,"lon":43.997476,"image":"photos/john.jpg","category":"temple","year":"XV","price":"free","kids":true,"always":true,"openDays":[],"from":null,"to":null,"hours":{"ru":"Снаружи смотреть можно всегда. Служба идёт по расписанию храма, внутрь — без шума.","en":"The outside can be seen any time. Services follow the parish schedule. Inside, keep quiet."}},{"id":"gorky","name":{"en":"Monument to Maxim Gorky","ru":"Памятник Максиму Горькому"},"description":{"en":"A bronze monument to the great Russian writer Maxim Gorky, created in 1957.","ru":"Бронзовый монумент великому русскому писателю Максиму Горькому, созданный в 1957 году."},"lat":56.324337,"lon":43.983498,"image":"photos/gorky.jpg","category":"culture","year":"1957","price":"free","kids":true,"always":true,"openDays":[],"from":null,"to":null,"hours":{"ru":"Территория открыта всегда. Это улица, площадь или двор, билет не нужен.","en":"The grounds are always open. A street, square, or yard — no ticket."}},{"id":"flotilla","name":{"en":"Monument to the Heroes of the Volga Flotilla","ru":"Памятник героям Волжской военной флотилии"},"description":{"en":"A monument commemorating the feat of the sailors of the Volga Military Flotilla.","ru":"Памятник, увековечивающий подвиг моряков Волжской военной флотилии."},"lat":56.32904,"lon":43.988403,"image":"photos/flotilla.jpg","category":"culture","year":"","price":"free","kids":true,"always":true,"openDays":[],"from":null,"to":null,"hours":{"ru":"Территория открыта всегда. Это улица, площадь или двор, билет не нужен.","en":"The grounds are always open. A street, square, or yard — no ticket."}},{"id":"cableway","name":{"en":"Cableway to Bor","ru":"Канатная дорога на Бор"},"description":{"en":"One of the longest cable cars in Europe over a water surface, stretching over 3.6 kilometers across the Volga River.","ru":"Одна из самых длинных в Европе канатных дорог над водной гладью, протяженностью более 3,6 километров через Волгу."},"lat":56.323611,"lon":44.039167,"image":"photos/cableway.jpg","category":"ride","year":"","price":"paid","kids":true,"always":false,"openDays":[0,1,2,3,4,5,6],"from":9,"to":21,"hours":{"ru":"Билет. Обычно с утра до вечера, в ветер и грозу кабины встают.","en":"Ticketed. Usually morning until evening. Cabins stop in wind and storms."}},{"id":"bank","name":{"en":"State Bank Building","ru":"Здание Государственного банка"},"description":{"en":"A magnificent building in the Neo-Russian style, built in 1913 to commemorate the 300th anniversary of the Romanov dynasty.","ru":"Великолепное здание в неорусском стиле, построенное в 1913 году в честь 300-летия дома Романовых."},"lat":56.320128,"lon":43.998836,"image":"photos/bank.jpg","category":"history","year":"1913","price":"free","kids":false,"always":true,"openDays":[],"from":null,"to":null,"hours":{"ru":"Территория открыта всегда. Это улица, площадь или двор, билет не нужен.","en":"The grounds are always open. A street, square, or yard — no ticket."}},{"id":"art-museum","name":{"en":"Nizhny Novgorod State Art Museum","ru":"Нижегородский государственный художественный музей"},"description":{"en":"One of the oldest art museums in the Volga region, with a rich collection of Russian art.","ru":"Один из старейших художественных музеев Поволжья с богатой коллекцией русского искусства."},"lat":56.329521,"lon":44.00631,"image":"photos/art-museum.jpg","category":"culture","year":"","price":"paid","kids":false,"always":false,"openDays":[2,3,4,5,6,0],"from":10,"to":18,"hours":{"ru":"Ориентир: вторник–воскресенье, 10:00–18:00, понедельник выходной. Билет. Уточняйте на кассе.","en":"Guide only: Tuesday–Sunday, 10:00–18:00, closed Monday. Ticketed. Check the desk."}},{"id":"pakgauzy","name":{"en":"Pakgauzy Cultural Center","ru":"Культурный центр Пакгаузы"},"description":{"en":"A modern cultural space located in historic 19th-century warehouse buildings on the Strelka.","ru":"Современное культурное пространство, расположенное в исторических зданиях пакгаузов XIX века на Стрелке."},"lat":56.335022,"lon":43.974409,"image":"photos/pakgauzy.jpg","category":"culture","year":"XIX","price":"free","kids":true,"always":true,"openDays":[],"from":null,"to":null,"hours":{"ru":"Территория открыта всегда. Это улица, площадь или двор, билет не нужен.","en":"The grounds are always open. A street, square, or yard — no ticket."}},{"id":"funicular","name":{"en":"Funicular to the Kremlin","ru":"Фуникулёр к кремлю"},"description":{"en":"A historic funicular that was first opened in 1896 and beautifully restored in 2024.","ru":"Исторический фуникулёр, впервые открытый в 1896 году и прекрасно восстановленный в 2024 году."},"lat":56.328364,"lon":43.99894,"image":"photos/funicular.jpg","category":"ride","year":"1896","price":"paid","kids":true,"always":false,"openDays":[0,1,2,3,4,5,6],"from":10,"to":20,"hours":{"ru":"Билет. Короткий подъём к кремлю, не замена прогулке. Уточняйте, идёт ли вагон сегодня.","en":"Ticketed. A short ride up to the Kremlin, not a walk. Check that it is running today."}},{"id":"spassky","name":{"en":"Spassky Old Fair Cathedral","ru":"Спасский Староярмарочный собор"},"description":{"en":"The first cathedral of the Nizhny Novgorod Fair, built in 1822 to a design by Auguste Montferrand.","ru":"Первый собор Нижегородской ярмарки, построенный в 1822 году по проекту Огюста Монферрана."},"lat":56.33139,"lon":43.95396,"image":"photos/spassky.jpg","category":"temple","year":"1822","price":"free","kids":true,"always":true,"openDays":[],"from":null,"to":null,"hours":{"ru":"Снаружи смотреть можно всегда. Служба идёт по расписанию храма, внутрь — без шума.","en":"The outside can be seen any time. Services follow the parish schedule. Inside, keep quiet."}},{"id":"nevsky","name":{"en":"Alexander Nevsky Cathedral","ru":"Собор Александра Невского"},"description":{"en":"An impressive neo-Byzantine style cathedral, built in 1881. One of the tallest Orthodox churches in Russia.","ru":"Впечатляющий собор в неовизантийском стиле, построенный в 1881 году. Один из самых высоких православных храмов России."},"lat":56.328341,"lon":43.952565,"image":"photos/nevsky.jpg","category":"temple","year":"1881","price":"free","kids":true,"always":true,"openDays":[],"from":null,"to":null,"hours":{"ru":"Снаружи смотреть можно всегда. Служба идёт по расписанию храма, внутрь — без шума.","en":"The outside can be seen any time. Services follow the parish schedule. Inside, keep quiet."}},{"id":"minin","name":{"en":"Monument to Minin and Pozharsky","ru":"Памятник Минину и Пожарскому"},"description":{"en":"A copy of the Moscow monument, set in 2005 on National Unity Square under the Kremlin wall, where Minin raised the militia.","ru":"Копия московского памятника. С 2005 года стоит на площади Народного единства у кремлёвской стены, там, где Минин собирал ополчение."},"lat":56.329861,"lon":43.99692,"image":"photos/minin.jpg","category":"history","year":"2005","price":"free","kids":true,"always":true,"openDays":[],"from":null,"to":null,"hours":{"ru":"Территория открыта всегда. Это улица, площадь или двор, билет не нужен.","en":"The grounds are always open. A street, square, or yard — no ticket."}},{"id":"archangel","name":{"en":"Cathedral of the Archangel Michael","ru":"Михайло-Архангельский собор"},"description":{"en":"The cathedral inside the Kremlin. A church stood here before the brick fortress of 1508; the present building is from 1631.","ru":"Собор внутри кремля. Храм на этом месте старше кирпичной крепости 1508 года, нынешнее здание — 1631 года."},"lat":56.32832,"lon":44.00181,"image":"photos/archangel.jpg","category":"temple","year":"1631","price":"free","kids":true,"always":true,"openDays":[],"from":null,"to":null,"hours":{"ru":"Снаружи смотреть можно всегда. Служба идёт по расписанию храма, внутрь — без шума.","en":"The outside can be seen any time. Services follow the parish schedule. Inside, keep quiet."}},{"id":"arsenal","name":{"en":"Arsenal Center for Contemporary Art","ru":"Арсенал — центр современного искусства"},"description":{"en":"A 19th-century Kremlin arsenal turned into the city's main space for contemporary art.","ru":"Кремлёвский арсенал XIX века, ставший главной площадкой современного искусства в городе."},"lat":56.32752,"lon":44.0057,"image":"photos/arsenal.jpg","category":"culture","year":"1843","price":"paid","kids":false,"always":false,"openDays":[2,3,4,5,6,0],"from":10,"to":18,"hours":{"ru":"Ориентир: вторник–воскресенье, 10:00–18:00, понедельник выходной. Билет. Уточняйте на кассе.","en":"Guide only: Tuesday–Sunday, 10:00–18:00, closed Monday. Ticketed. Check the desk."}},{"id":"volga-view","name":{"en":"Upper Volga Embankment","ru":"Верхне-Волжская набережная"},"description":{"en":"The cliff-top promenade east of the Kremlin: the Volga in full width, without a fortress wall in the way.","ru":"Променад по бровке обрыва к востоку от кремля: Волга во всю ширину, уже без крепостной стены."},"lat":56.3298,"lon":44.022,"image":"photos/volga-view.jpg","category":"culture","year":"","price":"free","kids":true,"always":true,"openDays":[],"from":null,"to":null,"hours":{"ru":"Территория открыта всегда. Это улица, площадь или двор, билет не нужен.","en":"The grounds are always open. A street, square, or yard — no ticket."}},{"id":"pechersky","name":{"en":"Pechersky Ascension Monastery","ru":"Печёрский Вознесенский монастырь"},"description":{"en":"Founded in the 14th century on the Volga slope downstream from the Kremlin, named for the caves the first monks dug here.","ru":"Основан в XIV веке на волжском склоне ниже кремля. Название — от пещер, которые выкопали первые монахи."},"lat":56.3236,"lon":44.04948,"image":"photos/pechersky.jpg","category":"temple","year":"1328","price":"free","kids":true,"always":true,"openDays":[],"from":null,"to":null,"hours":{"ru":"Снаружи смотреть можно всегда. Служба идёт по расписанию храма, внутрь — без шума.","en":"The outside can be seen any time. Services follow the parish schedule. Inside, keep quiet."}},{"id":"blagoveshchensky","name":{"en":"Annunciation Monastery","ru":"Благовещенский монастырь"},"description":{"en":"One of the oldest monasteries in the city, above the Oka, on the way from the Kremlin down toward the fair.","ru":"Один из старейших монастырей города, над Окой, на спуске от кремля к ярмарке."},"lat":56.32303,"lon":43.97679,"image":"photos/blagoveshchensky.jpg","category":"temple","year":"XIII","price":"free","kids":true,"always":true,"openDays":[],"from":null,"to":null,"hours":{"ru":"Снаружи смотреть можно всегда. Служба идёт по расписанию храма, внутрь — без шума.","en":"The outside can be seen any time. Services follow the parish schedule. Inside, keep quiet."}},{"id":"kashirin","name":{"en":"Kashirin House","ru":"Домик Каширина"},"description":{"en":"The house on Pochtovy Syezd where Alexei Peshkov grew up. The museum of Gorky's childhood is a real courtyard, not a monument.","ru":"Дом на Почтовом съезде, где рос Алексей Пешков. Музей детства Горького — конкретный двор, не монумент."},"lat":56.32392,"lon":43.99069,"image":"photos/kashirin.jpg","category":"culture","year":"XIX","price":"paid","kids":true,"always":false,"openDays":[2,3,4,5,6,0],"from":10,"to":18,"hours":{"ru":"Ориентир: вторник–воскресенье, 10:00–18:00, понедельник выходной. Билет. Уточняйте на кассе.","en":"Guide only: Tuesday–Sunday, 10:00–18:00, closed Monday. Ticketed. Check the desk."}},{"id":"assumption","name":{"en":"Assumption Church on Ilyinskaya Hill","ru":"Успенская церковь на Ильинской горе"},"description":{"en":"A 17th-century church beside the chambers of the merchant Olisov, above the ravine that cuts the old posad.","ru":"Храм XVII века рядом с палатами купца Олисова, над оврагом, который режет старый посад."},"lat":56.32542,"lon":43.99048,"image":"photos/assumption.jpg","category":"temple","year":"1672","price":"free","kids":true,"always":true,"openDays":[],"from":null,"to":null,"hours":{"ru":"Снаружи смотреть можно всегда. Служба идёт по расписанию храма, внутрь — без шума.","en":"The outside can be seen any time. Services follow the parish schedule. Inside, keep quiet."}},{"id":"myrrh","name":{"en":"Church of the Holy Myrrh-Bearers","ru":"Церковь Жён-Мироносиц"},"description":{"en":"A parish church of the upper posad, with five domes set in a row. Built for townspeople, not for the fortress.","ru":"Приходский храм верхнего посада: пять глав в один ряд. Строился для горожан, не для крепости."},"lat":56.32431,"lon":43.99502,"image":"photos/myrrh.jpg","category":"temple","year":"1649","price":"free","kids":true,"always":true,"openDays":[],"from":null,"to":null,"hours":{"ru":"Снаружи смотреть можно всегда. Служба идёт по расписанию храма, внутрь — без шума.","en":"The outside can be seen any time. Services follow the parish schedule. Inside, keep quiet."}},{"id":"ilyinskaya","name":{"en":"Ilyinskaya Street","ru":"Улица Ильинская"},"description":{"en":"The unstraightened street of the old posad: wooden houses, merchant chambers, and churches still follow the slope.","ru":"Невыпрямленная улица старого посада: деревянные дома, купеческие палаты и храмы до сих пор идут по склону."},"lat":56.32415,"lon":43.9924,"image":"photos/ilyinskaya.jpg","category":"history","year":"","price":"free","kids":true,"always":true,"openDays":[],"from":null,"to":null,"hours":{"ru":"Открыто всегда. Есть склон, лестница или овраг.","en":"Always open. There is a slope, stairs, or a ravine."}},{"id":"fedorovsky","name":{"en":"Fedorovsky Embankment","ru":"Набережная Федоровского"},"description":{"en":"A walkway above the Oka, along the ravine between the Kremlin slope and Rozhdestvenskaya Street.","ru":"Прогулка над Окой, вдоль оврага между кремлёвским склоном и Рождественской улицей."},"lat":56.32537,"lon":43.98547,"image":"photos/fedorovsky.jpg","category":"culture","year":"","price":"free","kids":true,"always":true,"openDays":[],"from":null,"to":null,"hours":{"ru":"Территория открыта всегда. Это улица, площадь или двор, билет не нужен.","en":"The grounds are always open. A street, square, or yard — no ticket."}},{"id":"drama","name":{"en":"Drama Theatre","ru":"Театр драмы"},"description":{"en":"One of the oldest theatre companies in Russia, on Bolshaya Pokrovskaya. The stage is older than most of the mansions around it.","ru":"Одна из старейших трупп России, на Большой Покровской. Сцена старше большинства особняков вокруг."},"lat":56.32417,"lon":44.00134,"image":"photos/drama.jpg","category":"culture","year":"1798","price":"paid","kids":false,"always":false,"openDays":[2,3,4,5,6,0],"from":11,"to":20,"hours":{"ru":"Фасад на Покровке смотрится всегда. Спектакль — по афише, билет, обычно не для самых маленьких.","en":"The facade on Pokrovskaya is always there. A show needs a ticket and is usually not for toddlers."}},{"id":"opera","name":{"en":"Opera and Ballet Theatre","ru":"Театр оперы и балета"},"description":{"en":"The Pushkin opera house on Belinsky Street, the Soviet city's answer to the merchant theatres up the hill.","ru":"Театр имени Пушкина на улице Белинского — ответ советского города купеческим театрам на горе."},"lat":56.31553,"lon":44.01721,"image":"photos/opera.jpg","category":"culture","year":"1935","price":"paid","kids":false,"always":false,"openDays":[2,3,4,5,6,0],"from":11,"to":20,"hours":{"ru":"Здание можно обойти всегда. Спектакль — по афише и с билетом.","en":"You can walk around the building any time. A performance needs a ticket."}},{"id":"romodanovsky","name":{"en":"Romodanovsky Station","ru":"Ромодановский вокзал"},"description":{"en":"A palace of a railway station from 1904, built when the fair was plugged into the national rail network.","ru":"Вокзал-дворец 1904 года: момент, когда ярмарку подключили к железным дорогам империи."},"lat":56.31642,"lon":43.97101,"image":"photos/romodanovsky.jpg","category":"history","year":"1904","price":"free","kids":true,"always":true,"openDays":[],"from":null,"to":null,"hours":{"ru":"Территория открыта всегда. Это улица, площадь или двор, билет не нужен.","en":"The grounds are always open. A street, square, or yard — no ticket."}}],"cafes":[{"name":"Biblioteca","lat":56.317089,"lon":43.995359,"street":"","house":""},{"name":"Штолле","lat":56.325593,"lon":44.00574,"street":"","house":""},{"name":"Карамель","lat":56.311848,"lon":43.99067,"street":"","house":""},{"name":"Гусарская баллада","lat":56.327164,"lon":44.003643,"street":"","house":""},{"name":"Буфет","lat":56.320466,"lon":44.009755,"street":"","house":""},{"name":"Тако","lat":56.319851,"lon":44.013816,"street":"","house":""},{"name":"Moloko","lat":56.322704,"lon":44.004371,"street":"","house":""},{"name":"Каюта","lat":56.32467,"lon":43.960271,"street":"","house":""},{"name":"Золотой восток","lat":56.33009,"lon":43.99461,"street":"","house":""},{"name":"Ёж","lat":56.330538,"lon":43.995451,"street":"","house":""},{"name":"Brown Hall","lat":56.330123,"lon":43.997573,"street":"","house":""},{"name":"Кладовая башня","lat":56.32642,"lon":44.00346,"street":"","house":""},{"name":"Кофейня в Арсенале","lat":56.32881,"lon":44.007127,"street":"","house":""},{"name":"Fratelli","lat":56.326764,"lon":44.022618,"street":"","house":""},{"name":"Безухов","lat":56.329583,"lon":43.99455,"street":"","house":""},{"name":"Нептун","lat":56.329398,"lon":43.993243,"street":"","house":""},{"name":"Хуторок","lat":56.322294,"lon":44.004199,"street":"Алексеевская улица","house":"15"},{"name":"Фидель","lat":56.322459,"lon":44.004274,"street":"","house":""},{"name":"Оливо","lat":56.328279,"lon":43.988631,"street":"","house":""},{"name":"Централ Перк","lat":56.328905,"lon":43.99076,"street":"","house":""},{"name":"Хачапури тётушки Марико","lat":56.327826,"lon":43.985537,"street":"Рождественская улица","house":"39"},{"name":"Ложки","lat":56.319579,"lon":44.012944,"street":"","house":""},{"name":"Кафетерий","lat":56.326574,"lon":43.981472,"street":"","house":""},{"name":"Мамаша Чанг","lat":56.326618,"lon":43.981598,"street":"","house":""},{"name":"Сандаловый дом","lat":56.327791,"lon":43.98769,"street":"","house":""},{"name":"Матэ","lat":56.326294,"lon":43.982207,"street":"","house":""},{"name":"Кино","lat":56.323554,"lon":44.001233,"street":"","house":""},{"name":"Тарелкин","lat":56.324282,"lon":44.002938,"street":"","house":""},{"name":"Coffee Like","lat":56.320784,"lon":43.999204,"street":"","house":""},{"name":"Negroni","lat":56.320657,"lon":44.00178,"street":"","house":""},{"name":"Cinnabon","lat":56.319171,"lon":43.997505,"street":"","house":""},{"name":"Пекарня Мадлен","lat":56.327633,"lon":43.984867,"street":"Рождественская улица","house":"41"},{"name":"Alt lib","lat":56.318261,"lon":43.99973,"street":"","house":""},{"name":"Фонотека","lat":56.317201,"lon":43.995247,"street":"","house":""},{"name":"Горячо","lat":56.32306,"lon":44.006939,"street":"","house":""},{"name":"Позавчера","lat":56.324149,"lon":44.003015,"street":"","house":""},{"name":"Кофе чёрточка","lat":56.323792,"lon":44.002447,"street":"","house":""},{"name":"Dodici Grill","lat":56.322215,"lon":44.003457,"street":"Октябрьская улица","house":"12"},{"name":"Пабло Рестобар","lat":56.32223,"lon":44.003793,"street":"Октябрьская улица","house":"14"},{"name":"Мирайя","lat":56.31907,"lon":44.002572,"street":"","house":""},{"name":"Bubble Cafe","lat":56.324902,"lon":44.002879,"street":"","house":""},{"name":"Coffee Cake","lat":56.325589,"lon":44.004355,"street":"","house":""},{"name":"Узбечка","lat":56.323637,"lon":43.950232,"street":"","house":""},{"name":"Волконский","lat":56.325597,"lon":44.011711,"street":"улица Ульянова","house":"34"},{"name":"Beerлога","lat":56.328296,"lon":43.988718,"street":"","house":""},{"name":"Кико и Маргарита","lat":56.323098,"lon":44.031527,"street":"Большая Печёрская улица","house":"57А"},{"name":"Волконский","lat":56.320325,"lon":44.01727,"street":"","house":""},{"name":"Селедка и кофе","lat":56.329777,"lon":43.994242,"street":"Рождественская улица","house":"19"},{"name":"Coffee cake","lat":56.328089,"lon":43.987679,"street":"Рождественская улица","house":"24"},{"name":"Барин","lat":56.323623,"lon":43.950495,"street":"","house":""},{"name":"Руслан","lat":56.316197,"lon":43.952105,"street":"","house":""},{"name":"Mitch","lat":56.323275,"lon":44.011474,"street":"","house":""},{"name":"Хачапурия","lat":56.324487,"lon":44.003189,"street":"Большая Покровская улица","house":"6"},{"name":"Кофетайм","lat":56.325331,"lon":44.011205,"street":"","house":""},{"name":"Мир пиццы","lat":56.32624,"lon":43.957955,"street":"","house":""},{"name":"Трактиръ","lat":56.32393,"lon":44.003965,"street":"","house":""},{"name":"Капелька","lat":56.326693,"lon":43.957897,"street":"","house":""},{"name":"Дель Пара","lat":56.325009,"lon":43.995215,"street":"","house":""},{"name":"Крендель","lat":56.323572,"lon":44.001166,"street":"","house":""},{"name":"Фалафельная Noot","lat":56.323564,"lon":44.001196,"street":"","house":""},{"name":"Black Shisha","lat":56.317669,"lon":43.996373,"street":"","house":""},{"name":"Вокруг Света","lat":56.31789,"lon":43.996622,"street":"","house":""},{"name":"Самурай","lat":56.316685,"lon":44.018873,"street":"улица Белинского","house":"61"},{"name":"Aura-кальянная","lat":56.319916,"lon":44.010649,"street":"","house":""},{"name":"Vaffel","lat":56.318294,"lon":43.997079,"street":"","house":""},{"name":"Семь:сорок","lat":56.329481,"lon":43.99382,"street":"","house":""},{"name":"Топ Ган","lat":56.321795,"lon":43.999367,"street":"","house":""},{"name":"Бермудский треугольник","lat":56.322717,"lon":43.989493,"street":"Ильинская улица","house":"45А"},{"name":"Coffee Like","lat":56.3143,"lon":44.00307,"street":"","house":""},{"name":"GO!Кофе","lat":56.333816,"lon":43.959008,"street":"Керченская улица","house":"13"},{"name":"Буфетъ","lat":56.321394,"lon":44.012445,"street":"","house":""},{"name":"Onne","lat":56.32435,"lon":44.030293,"street":"улица Минина","house":"33"},{"name":"Смысл","lat":56.330059,"lon":43.99617,"street":"Рождественская улица","house":"13"},{"name":"Cake&Pie","lat":56.320893,"lon":44.003463,"street":"Алексеевская улица","house":"27А"},{"name":"Кофе – это Фрукт","lat":56.328315,"lon":43.989562,"street":"","house":""},{"name":"Место силы","lat":56.312083,"lon":43.98265,"street":"","house":""},{"name":"Мануфактура","lat":56.323279,"lon":44.011324,"street":"","house":""},{"name":"Луиджи","lat":56.316324,"lon":43.987515,"street":"","house":""},{"name":"Smoke House","lat":56.329003,"lon":44.010421,"street":"","house":""},{"name":"МясоRoob","lat":56.323137,"lon":44.001747,"street":"","house":""},{"name":"Молодость","lat":56.322089,"lon":43.999436,"street":"","house":""},{"name":"Steak Me Truck","lat":56.323282,"lon":44.007234,"street":"","house":""},{"name":"Чёрточка","lat":56.311741,"lon":43.990707,"street":"улица Костина","house":"3"},{"name":"Шоколадница","lat":56.339712,"lon":43.957222,"street":"","house":""},{"name":"Шоколадница","lat":56.324202,"lon":44.002933,"street":"","house":""},{"name":"Нэко","lat":56.321153,"lon":44.003664,"street":"","house":""},{"name":"Круассан Дорэ","lat":56.311965,"lon":43.989494,"street":"","house":""},{"name":"Пекарня-мельница","lat":56.317694,"lon":43.99528,"street":"","house":""},{"name":"Гастропаб Горьковская пивоварня","lat":56.329226,"lon":43.991137,"street":"","house":""},{"name":"О'суси","lat":56.325656,"lon":44.004417,"street":"","house":""},{"name":"Coffee Like","lat":56.322587,"lon":44.033465,"street":"","house":""},{"name":"Coffee Like","lat":56.323063,"lon":44.038559,"street":"","house":""},{"name":"Coffee Like","lat":56.314272,"lon":43.990122,"street":"","house":""},{"name":"Coffee Like","lat":56.3329,"lon":43.963011,"street":"","house":""},{"name":"Coffee Like","lat":56.314407,"lon":43.993316,"street":"","house":""},{"name":"АндерСон","lat":56.31431,"lon":43.98326,"street":"","house":""},{"name":"Surf Coffee","lat":56.317072,"lon":43.994141,"street":"","house":""},{"name":"Papi","lat":56.328234,"lon":43.986807,"street":"","house":""},{"name":"Мистер Бублик","lat":56.317313,"lon":44.026815,"street":"","house":""},{"name":"Самурай","lat":56.315704,"lon":43.992998,"street":"Большая Покровская улица","house":"63"},{"name":"Стейк-Хаус","lat":56.325114,"lon":43.958419,"street":"","house":""},{"name":"Skuratov Coffee","lat":56.323265,"lon":44.031801,"street":"Большая Печёрская улица","house":"44"},{"name":"7 гость","lat":56.329332,"lon":43.993136,"street":"","house":""},{"name":"Skuratov Coffee","lat":56.325423,"lon":44.004176,"street":"Большая Покровская улица","house":"2"},{"name":"САМУРАЙ","lat":56.316175,"lon":43.993392,"street":"Большая Покровская улица","house":"59"},{"name":"Паста&Пицца","lat":56.323899,"lon":44.003869,"street":"","house":""},{"name":"ТЕМП","lat":56.324778,"lon":44.009781,"street":"","house":""},{"name":"Mola Mola","lat":56.324469,"lon":44.005677,"street":"","house":""},{"name":"Gagawa","lat":56.339813,"lon":43.958173,"street":"","house":""},{"name":"Печёрка","lat":56.326346,"lon":44.016926,"street":"Большая Печёрская улица","house":"8"},{"name":"Хинкали","lat":56.324184,"lon":44.0036,"street":"","house":""},{"name":"Совок","lat":56.327433,"lon":44.041746,"street":"","house":""},{"name":"Амо","lat":56.325832,"lon":44.017153,"street":"","house":""},{"name":"Губернское кафе","lat":56.329882,"lon":44.008698,"street":"","house":""},{"name":"Губернское кафе","lat":56.32647,"lon":44.001467,"street":"","house":""},{"name":"Red Hot Coffee Dog","lat":56.317287,"lon":44.043542,"street":"Ковровская улица","house":"21"},{"name":"Фукурамен","lat":56.328656,"lon":44.014412,"street":"","house":""},{"name":"Печь","lat":56.332348,"lon":43.956835,"street":"Мануфактурная улица","house":"18"},{"name":"Кафе 38","lat":56.326801,"lon":43.983007,"street":"","house":""},{"name":"Самоварная на Нижегородской ярмарке","lat":56.328732,"lon":43.962166,"street":"Совнаркомовская улица","house":"13"},{"name":"Coffee Like","lat":56.328958,"lon":43.991057,"street":"","house":""},{"name":"Мох","lat":56.32776,"lon":43.986581,"street":"","house":""},{"name":"Spicy band","lat":56.329393,"lon":43.993329,"street":"","house":""},{"name":"Виа","lat":56.328819,"lon":44.016536,"street":"","house":""},{"name":"Cuba","lat":56.311946,"lon":43.981854,"street":"Максима Горького","house":"43"},{"name":"Salut! Coffee","lat":56.321626,"lon":44.000127,"street":"Большая Покровская улица","house":"20Б"},{"name":"Бистро 9/18","lat":56.330091,"lon":43.997741,"street":"","house":""},{"name":"Hungry Dragon","lat":56.324568,"lon":44.003238,"street":"","house":""},{"name":"Skuratov Coffee","lat":56.323568,"lon":44.01106,"street":"Ковалихинская улица","house":"4А"},{"name":"CuPPcake","lat":56.323345,"lon":44.03413,"street":"","house":""},{"name":"Кофехюгге","lat":56.330969,"lon":43.991944,"street":"","house":""},{"name":"Кофехюгге","lat":56.330567,"lon":43.989486,"street":"","house":""},{"name":"Куулпицца","lat":56.32266,"lon":44.03341,"street":"","house":""},{"name":"Кофехюгге","lat":56.331899,"lon":44.01372,"street":"","house":""},{"name":"Гусь в яблоках","lat":56.330153,"lon":43.995344,"street":"","house":""},{"name":"Кефтэме","lat":56.321018,"lon":43.999527,"street":"","house":""},{"name":"Мазл Тов","lat":56.324518,"lon":44.002742,"street":"","house":""},{"name":"Мороженое","lat":56.32698,"lon":44.006496,"street":"","house":""},{"name":"Блинбери","lat":56.322689,"lon":44.03328,"street":"","house":""},{"name":"Верхушка кофе","lat":56.325317,"lon":44.004066,"street":"","house":""},{"name":"ТП-РП 2820","lat":56.333775,"lon":43.973117,"street":"Strelka","house":""},{"name":"Сокровища дракона","lat":56.323724,"lon":44.002358,"street":"","house":""},{"name":"Artcoffee","lat":56.323993,"lon":44.005491,"street":"","house":""},{"name":"Блинбери","lat":56.311875,"lon":43.988411,"street":"","house":""},{"name":"Aloha & poke vibe","lat":56.325946,"lon":44.010239,"street":"","house":""},{"name":"Самарканд","lat":56.328374,"lon":44.016475,"street":"","house":""},{"name":"Буфетъ","lat":56.325748,"lon":44.005377,"street":"","house":""},{"name":"Coffee capella","lat":56.324483,"lon":44.00522,"street":"","house":""},{"name":"Mayar","lat":56.322451,"lon":44.0068,"street":"","house":""},{"name":"Кир&Пич","lat":56.323983,"lon":43.954192,"street":"","house":""},{"name":"ChokoLatte","lat":56.317547,"lon":43.987809,"street":"","house":""},{"name":"Самовар да утки","lat":56.325004,"lon":44.003729,"street":"","house":""},{"name":"Skuratov Coffee","lat":56.329432,"lon":44.011021,"street":"Верхне-Волжская набережная","house":"2А"},{"name":"The most coffee","lat":56.310281,"lon":43.990844,"street":"улица Костина","house":"9"},{"name":"Сладкий горький","lat":56.319292,"lon":44.014894,"street":"","house":""},{"name":"Сайгон","lat":56.325419,"lon":44.014208,"street":"","house":""},{"name":"Coffee Like","lat":56.317258,"lon":43.994284,"street":"","house":""},{"name":"Miss Cake","lat":56.312234,"lon":43.983365,"street":"","house":""},{"name":"Хартут","lat":56.32065,"lon":44.005732,"street":"","house":""},{"name":"Coffee cups","lat":56.319784,"lon":44.003048,"street":"","house":""},{"name":"Gussi","lat":56.315286,"lon":43.99985,"street":"","house":""},{"name":"Penthouse","lat":56.316016,"lon":43.993337,"street":"","house":""},{"name":"Буфетъ","lat":56.313059,"lon":43.992762,"street":"","house":""},{"name":"Волконский","lat":56.323756,"lon":43.995009,"street":"","house":""},{"name":"Артишок","lat":56.322432,"lon":43.990458,"street":"","house":""},{"name":"Onne","lat":56.32355,"lon":44.011154,"street":"","house":""},{"name":"Frank by Баста","lat":56.316764,"lon":43.994705,"street":"Большая Покровская улица","house":"50"},{"name":"Чизкеечная","lat":56.321877,"lon":44.004382,"street":"","house":""},{"name":"Шах","lat":56.317965,"lon":44.055509,"street":"","house":""},{"name":"Кир&Пич","lat":56.323774,"lon":43.951565,"street":"","house":""},{"name":"Coffee like","lat":56.325471,"lon":44.026073,"street":"","house":""},{"name":"Кофелайк","lat":56.324069,"lon":44.006394,"street":"","house":""},{"name":"Stars Coffee","lat":56.329426,"lon":44.011317,"street":"Верхне-Волжская набережная","house":"2А"},{"name":"Met Tea","lat":56.329437,"lon":44.010804,"street":"Верхне-Волжская набережная","house":"2А"},{"name":"Mola Mola Капри","lat":56.312306,"lon":43.996571,"street":"улица Короленко","house":"18"},{"name":"Волконский","lat":56.328372,"lon":43.998532,"street":"","house":""},{"name":"Very Match","lat":56.311655,"lon":43.977635,"street":"","house":""},{"name":"Счастливые люди","lat":56.321576,"lon":44.000066,"street":"Большая Покровская улица","house":"20"},{"name":"Лелькоv","lat":56.319318,"lon":43.985528,"street":"улица Гоголя","house":"14"},{"name":"Сгущёнка","lat":56.316145,"lon":43.997619,"street":"улица Звездинка","house":"7"},{"name":"Coffee Like","lat":56.327674,"lon":44.00766,"street":"","house":""},{"name":"Хангук","lat":56.327054,"lon":43.983683,"street":"Рождественская улица","house":"36"}],"rides":{"kremlin":{"stop":"Площадь Минина и Пожарского","meters":294,"lat":56.326756,"lon":44.005229,"bus":["3","13","19","24","40","45","61","64","70","74","90","91","97"],"trolley":[],"tram":[]},"chkalov":{"stop":"Катер «Герой»","meters":148,"lat":56.332003,"lon":44.008127,"bus":["5"],"trolley":[],"tram":[]},"christmas":{"stop":"Нижне-Волжская набережная","meters":138,"lat":56.327597,"lon":43.98281,"bus":["3","5","13","19","24","45","52","61","70","71","74","87","90","91","95"],"trolley":[],"tram":[]},"fair":{"stop":"Стрелка","meters":190,"lat":56.328692,"lon":43.96427,"bus":["3","7","13","19","22","26","41","43","45","Т-57","61","70","71","78","87","90","94","95"],"trolley":[],"tram":[]},"pokrovskaya":{"stop":"Станция метро «Горьковская»","meters":152,"lat":56.315726,"lon":43.994989,"bus":["1","4","16","36","40","41","58","64","68","78","97"],"trolley":[],"tram":[]},"rukavishnikov":{"stop":"Площадь Минина и Пожарского","meters":233,"lat":56.326756,"lon":44.005229,"bus":["3","13","19","24","40","45","61","64","70","74","90","91","97"],"trolley":[],"tram":[]},"john":{"stop":"Скоба","meters":147,"lat":56.329882,"lon":43.99509,"bus":[],"trolley":[],"tram":["11"]},"gorky":{"stop":"Благовещенская площадь","meters":254,"lat":56.324984,"lon":43.979555,"bus":["5","18","22","26","41","43","Т-57","78","94"],"trolley":[],"tram":[]},"flotilla":{"stop":"Речной вокзал","meters":34,"lat":56.329231,"lon":43.98797,"bus":["3","5","13","19","24","45","52","61","70","71","74","87","90","91","95"],"trolley":[],"tram":[]},"cableway":{"stop":"Канатная дорога","meters":224,"lat":56.322316,"lon":44.036393,"bus":["2","13","16","17","24","28","40","45","Т-57","58","62","64","74","78","83","90","97"],"trolley":[],"tram":[]},"bank":{"stop":"Большая Покровская улица","meters":235,"lat":56.321888,"lon":44.000959,"bus":[],"trolley":[],"tram":["1","2","11","21"]},"art-museum":{"stop":"Площадь Минина и Пожарского","meters":182,"lat":56.328168,"lon":44.007979,"bus":["13","19","24","40","45","58","64","74","90","97"],"trolley":[],"tram":[]},"pakgauzy":{"stop":"Керченская улица","meters":778,"lat":56.332003,"lon":43.963018,"bus":["7","18","24","52","74"],"trolley":[],"tram":[]},"funicular":{"stop":"Скоба","meters":291,"lat":56.329882,"lon":43.99509,"bus":[],"trolley":[],"tram":["11"]},"spassky":{"stop":"улица Бетанкура","meters":171,"lat":56.332639,"lon":43.952329,"bus":["52","70","74"],"trolley":[],"tram":[]},"nevsky":{"stop":"Должанская улица","meters":116,"lat":56.327511,"lon":43.951425,"bus":["9","22","38","41","57","66","67","69","70","235"],"trolley":["10"],"tram":[]},"minin":{"stop":"Скоба","meters":113,"lat":56.329882,"lon":43.99509,"bus":[],"trolley":[],"tram":["11"]},"archangel":{"stop":"Площадь Минина и Пожарского","meters":273,"lat":56.326756,"lon":44.005229,"bus":["3","13","19","24","40","45","61","64","70","74","90","91","97"],"trolley":[],"tram":[]},"arsenal":{"stop":"Площадь Минина и Пожарского","meters":77,"lat":56.326984,"lon":44.006496,"bus":["3","13","19","24","40","45","58","61","64","70","74","90","91","97"],"trolley":[],"tram":[]},"volga-view":{"stop":"Казанский съезд","meters":107,"lat":56.330561,"lon":44.02305,"bus":["5"],"trolley":[],"tram":[]},"pechersky":{"stop":"Улица Донецкая","meters":347,"lat":56.320525,"lon":44.048502,"bus":["2","13","16","17","24","28","40","45","Т-57","58","62","64","74","78","83","90","97"],"trolley":[],"tram":[]},"blagoveshchensky":{"stop":"Черниговская улица","meters":117,"lat":56.323556,"lon":43.975151,"bus":["5"],"trolley":[],"tram":[]},"kashirin":{"stop":"улица Добролюбова","meters":191,"lat":56.324762,"lon":43.993383,"bus":[],"trolley":[],"tram":["1","2","21"]},"assumption":{"stop":"улица Добролюбова","meters":193,"lat":56.324762,"lon":43.993383,"bus":[],"trolley":[],"tram":["1","2","21"]},"myrrh":{"stop":"улица Добролюбова","meters":74,"lat":56.324453,"lon":43.993844,"bus":[],"trolley":[],"tram":["1","2","21"]},"ilyinskaya":{"stop":"улица Добролюбова","meters":91,"lat":56.324762,"lon":43.993383,"bus":[],"trolley":[],"tram":["1","2","21"]},"fedorovsky":{"stop":"Благовещенская площадь","meters":293,"lat":56.326276,"lon":43.981012,"bus":["5","18","22","26","41","43","Т-57","78","94"],"trolley":[],"tram":[]},"drama":{"stop":"Большая Покровская улица","meters":243,"lat":56.321998,"lon":44.000912,"bus":[],"trolley":[],"tram":["1","2","11","21"]},"opera":{"stop":"Театр оперы и балета имени Пушкина","meters":50,"lat":56.315086,"lon":44.017064,"bus":["э9","э13","э17","20","31","36","41","61","62","70","91","92"],"trolley":[],"tram":[]},"romodanovsky":{"stop":"Одесская улица","meters":465,"lat":56.314081,"lon":43.97727,"bus":["29","34","36","92"],"trolley":[],"tram":[]}},"kids":[{"id":"strelka","minutes":120,"title":{"ru":"Стрелка","en":"The Strelka"},"summary":{"ru":"Ровная прогулка по ярмарочной стороне: собор, площадь и парк у слияния рек. Около двух часов без спешки.","en":"A flat walk on the fair side: the cathedral, the square, and the park where the rivers meet. About two hours."},"stops":["nevsky","fair","pakgauzy","spassky"],"toilet":{"ru":"Кабины есть в парке на Стрелке и в кафе Главного ярмарочного дома. Зимой надёжнее кафе: уличные могут быть закрыты.","en":"There are toilets in the Strelka park and in the cafés of the main fair building. In winter the cafés are the safer bet."}},{"id":"pokrovka","minutes":90,"title":{"ru":"Покровка без спешки","en":"Pokrovskaya, slowly"},"summary":{"ru":"Пешеходная улица, театр снаружи и особняк. Полтора часа.","en":"The pedestrian street, the theatre outside, and a mansion. An hour and a half."},"stops":["pokrovskaya","drama","rukavishnikov","gorky"],"toilet":{"ru":"На улице туалета нет. Зайдите в любое кафе на Покровке — пускают с ребёнком, если вы берёте хотя бы чай.","en":"There is no toilet on the street. Step into a café on Pokrovskaya — they will let you in with a child if you buy at least a tea."}},{"id":"kremlin-top","minutes":100,"title":{"ru":"Кремль сверху","en":"The Kremlin from above"},"summary":{"ru":"Двор кремля, Минин и вид с бровки. Около 100 минут. Маршрут держится наверху и не спускается по Чкаловской лестнице.","en":"The Kremlin yard, Minin, and the view from the edge. About 100 minutes. The route stays at the top and does not go down the Chkalov stairs."},"stops":["kremlin","archangel","minin","john"],"toilet":{"ru":"Туалет для гостей кремля — у входа со стороны Дмитриевской башни, летом надёжнее, чем зимой. Если закрыт, кафе у площади Минина.","en":"The visitor toilet is by the Dmitrovskaya tower entrance. More reliable in summer than in winter. If it is shut, use a café by Minin Square."}}],"walks":[{"id":"cliff","minutes":150,"kicker":{"ru":"Высота","en":"Height"},"title":{"ru":"Город начинается с обрыва","en":"The city starts at the cliff"},"thesis":{"ru":"Нижний стоит не на площади, а на решении: где обрыв, там и город. Прогулка читает высоту — от крепости, которая держит две реки, до монастыря, ушедшего дальше по Волге.","en":"Nizhny does not stand on a square. It stands on a decision: the city is wherever the cliff is. This walk reads height, from the fortress that holds two rivers to the monastery that followed the Volga downstream."},"stops":["kremlin","archangel","minin","john","chkalov","volga-view","pechersky"],"notes":[{"ru":"Кремль 1508 года — не декорация. Он закрывает единственную точку, откуда видно сразу Оку и Волгу. Кто держит обрыв, держит торговлю.","en":"The Kremlin of 1508 is not scenery. It holds the one point from which you see both the Oka and the Volga. Whoever holds the cliff holds the trade."},{"ru":"Собор внутри стен старше кирпичной крепости. Город молился здесь ещё деревянным — стены потом только подтвердили место.","en":"The cathedral inside the walls is older than the brick fortress. The city was already praying here in wood; the walls only confirmed the site."},{"ru":"Копия московского памятника стоит там, где Минин собирал ополчение. Рука поднята не в музей, а на площадь, с которой уходили.","en":"The copy of the Moscow monument stands where Minin raised the militia. The raised hand points not at a museum, but at the square people left from."},{"ru":"Предтеченская церковь — белая стена прямо за бронзой. Памятник 2005 года и храм XV века делят один склон, и это честнее, чем кажется.","en":"The Church of St. John is the white wall directly behind the bronze. A monument of 2005 and a church of the 1400s share one slope, and that is more honest than it looks."},{"ru":"Восьмёрка лестницы — советский способ спуститься с того же обрыва, не ломая кремль. Пятьсот шестьдесят ступеней вместо крепостной стены.","en":"The figure-eight stair is the Soviet way down the same cliff without breaking the Kremlin. Five hundred and sixty steps instead of a fortress wall."},{"ru":"Набережная — уже не крепость, а променад. Впервые город позволяет просто смотреть на реку, а не оборонять её.","en":"The embankment is no longer a fortress. It is a promenade. For the first time the city lets you look at the river instead of defending it."},{"ru":"Дальше по течению, в XIV веке, монахи выкопали пещеры в том же склоне. Крепость кончается. Волга — нет.","en":"Further downstream, in the 1300s, monks dug caves into the same slope. The fortress ends. The Volga does not."}]},{"id":"fair","minutes":120,"kicker":{"ru":"Деньги","en":"Money"},"title":{"ru":"Город, который считал чужие деньги","en":"The city that counted other people's money"},"thesis":{"ru":"Во второй половине XIX века настоящий Нижний стоял не в кремле, а за Окой. Ярмарка была вторым городом: со своими соборами, складами и вокзалом.","en":"In the later 19th century the real Nizhny was not in the Kremlin. It was across the Oka. The fair was a second city, with its own cathedrals, warehouses, and railway station."},"stops":["christmas","fair","nevsky","spassky","pakgauzy","romodanovsky"],"notes":[{"ru":"Строгановский храм встречает тех, кто пришёл с реки, ещё до кремля. Это фасад купеческого города, не крепостного.","en":"The Stroganov church meets people arriving by river, before they ever reach the Kremlin. It is the face of the merchant city, not the fortress."},{"ru":"Главный ярмарочный дом — контора, а не рынок. Сделки шли в рядах вокруг. Здесь их записывали.","en":"The main fair building is an office, not a market. Deals happened in the rows around it. Here they were written down."},{"ru":"Александр Невский поставлен так, чтобы купола читались с Волги. Это навигационный знак ярмарки, а не только храм.","en":"Alexander Nevsky is placed so its domes read from the Volga. It is a navigation mark for the fair, not only a church."},{"ru":"Монферран построил этот собор раньше Исаакия. Ярмарка получила столичного архитектора, пока Петербург ещё ждал свой собор.","en":"Montferrand built this cathedral before St. Isaac's. The fair got a capital-city architect while Petersburg was still waiting for its own."},{"ru":"Пакгаузы — склады, без которых ярмарки не существует. Сегодня внутри выставки: город оставил оболочку торговли и сменил товар.","en":"The warehouses are why the fair could exist at all. The exhibitions inside them now are the city keeping the shell of trade and changing the goods."},{"ru":"Вокзал 1904 года — момент, когда ярмарку посадили на рельсы. Парадный фасад говорит, сколько денег проходило через платформу.","en":"The station of 1904 is the moment the fair was put on rails. The palace front tells you how much money crossed the platform."}]},{"id":"merchants","minutes":80,"kicker":{"ru":"Дома","en":"Houses"},"title":{"ru":"Между витриной и двором","en":"Between the shopfront and the yard"},"thesis":{"ru":"Покровка показывает город гостю. На одну улицу ниже он становится частным: особняк, банк, приходский храм и двор, из которого вышел Горький.","en":"Pokrovskaya shows the city to a guest. One street down it becomes private: a mansion, a bank, a parish church, and the yard Gorky grew up in."},"stops":["pokrovskaya","drama","rukavishnikov","bank","myrrh","kashirin","assumption","ilyinskaya"],"notes":[{"ru":"Покровка — витрина. Здесь купец показывал город. Жилая жизнь начиналась на улицу ниже и на век раньше.","en":"Pokrovskaya is a shop window. This is where a merchant showed the city off. Lived life began a street lower, and a century earlier."},{"ru":"Театр на этой же улице старше особняков вокруг. Сцена появилась в 1798 году — город уже умел смотреть на себя со стороны.","en":"The theatre on this same street is older than the mansions around it. The company dates from 1798: the city already knew how to watch itself."},{"ru":"Дом Рукавишникова — не дворец дворянина. Это дом человека, который разбогател на Волге. Внутри важнее лестница, чем фасад.","en":"The Rukavishnikov house is not a nobleman's palace. It belongs to a man who made his money on the Volga. Inside, the staircase matters more than the facade."},{"ru":"Госбанк 1913 года говорит тем же языком, что храмы рядом: неорусский стиль для денег империи, к трёхсотлетию Романовых.","en":"The State Bank of 1913 speaks the same language as the churches nearby: a neo-Russian style for imperial money, for the Romanov tercentenary."},{"ru":"Жёны-мироносицы — храм посадских, не кремлёвский собор. Пять глав выстроены в ряд, как дома вдоль улицы.","en":"The Myrrh-Bearers is a posad church, not a Kremlin cathedral. Five domes stand in a line, like houses along a street."},{"ru":"В доме на Почтовом съезде рос Алексей Пешков. Горький описывал не «Россию вообще», а этот нижегородский двор.","en":"Alexei Peshkov grew up in the house on Pochtovy Syezd. Gorky was not describing Russia in general. He was describing this yard."},{"ru":"Успенская церковь и палаты Олисова рядом — ещё XVII век, до того как Покровка стала парадной. Посад здесь старше витрины.","en":"The Assumption church and Olisov's chambers sit side by side, still the 1600s, before Pokrovskaya became a parade. The posad here is older than the shop window."},{"ru":"Ильинку так и не выпрямили. Кривая улица — это и есть старый посад, который Покровка только причесала сверху.","en":"Ilyinskaya was never straightened. The bent street is the old posad. Pokrovskaya only combed it from above."}]}]}</script>
+<script>
+(function () {
+  var DATA = JSON.parse(document.getElementById("payload").textContent);
+  var PLACES = DATA.places;
+  var byId = {};
+  PLACES.forEach(function (p) { byId[p.id] = p; });
+  var KEY = "cultural-compass-v1";
+  var CITY = { lat: 56.3287, lon: 44.002 };
+
+  var COPY = {
+    ru: {
+      brand: "Культурный компас", city: "Нижний Новгород", find: "Где я", finding: "Ищу…",
+      places: "Места", kids: "Дети", route: "Маршрут", about: "О проекте",
+      day: "День", sat: "Спутник", search: "Найти место",
+      all: "Все", kidf: "С детьми", free: "Бесплатно", open: "Открыто", history: "История", temple: "Храмы", culture: "Культура", ride: "В пути", saved: "Избранное",
+      empty: "Ничего не нашлось.", back: "К списку", hours: "Часы", openNow: "Сейчас открыто", closedNow: "Сейчас закрыто",
+      how: "Как доехать", stop: "Остановка", bus: "Автобус", trolley: "Троллейбус", tram: "Трамвай", yRoute: "Маршрут на Яндекс Картах",
+      cafes: "Кафе рядом", onMap: "На Яндекс Картах", add: "В маршрут", added: "В маршруте", fav: "В избранное", favOn: "В избранном", seen: "Я здесь был", seenOn: "Отмечено",
+      yandex: "Яндекс Карты", google: "Google Карты", share: "Поделиться", copied: "Ссылка скопирована.",
+      nearby: "Рядом ещё", denied: "Геолокация недоступна. Поставьте точку касанием карты.",
+      far: "Вы далеко от Нижнего. Точку можно поставить касанием карты.",
+      noGeo: "В этом браузере нет геолокации. Поставьте точку касанием карты.",
+      offline: "Нет сети. Список, фото и сохранённое на месте. Карта и дорога обновятся, когда связь вернётся.",
+      loading: "Карта загружается…", mapFail: "Карта не открылась. Список мест ниже работает.",
+      walks: "Читать город", min: "мин", toilet: "Туалет", show: "Показать на карте",
+      clear: "Очистить", up: "Выше", down: "Ниже", remove: "Убрать",
+      total: "Пешком", saveR: "Сохранить маршрут", savedR: "Сохранённые", load: "Открыть",
+      name: "Название маршрута", noneStops: "Добавьте места из карточки — кнопка «В маршрут».",
+      blurb: "Путеводитель по Нижнему Новгороду. Можно пользоваться сразу, без регистрации. Избранное и маршруты остаются в этом браузере.",
+      privacy: "Координаты запрашиваются только по кнопке «Где я» и не отправляются на наш сервер. Дорога считается, когда вы собираете маршрут.",
+      chapter: "Глава", next: "Дальше", prev: "Назад", close: "Закрыть",
+      freeYes: "Бесплатно", paid: "Билет", kidsYes: "С детьми"
+    },
+    en: {
+      brand: "Cultural Compass", city: "Nizhny Novgorod", find: "Find me", finding: "Looking…",
+      places: "Places", kids: "Kids", route: "Route", about: "About",
+      day: "Day", sat: "Satellite", search: "Find a place",
+      all: "All", kidf: "With kids", free: "Free", open: "Open", history: "History", temple: "Temples", culture: "Culture", ride: "Rides", saved: "Saved",
+      empty: "Nothing matches.", back: "Back to the list", hours: "Hours", openNow: "Open now", closedNow: "Closed now",
+      how: "How to get there", stop: "Stop", bus: "Bus", trolley: "Trolleybus", tram: "Tram", yRoute: "Route on Yandex Maps",
+      cafes: "Cafés nearby", onMap: "On Yandex Maps", add: "Add to route", added: "On the route", fav: "Save", favOn: "Saved", seen: "I have been here", seenOn: "Visited",
+      yandex: "Yandex Maps", google: "Google Maps", share: "Share", copied: "Link copied.",
+      nearby: "Also nearby", denied: "Location is blocked. Tap the map to drop a pin.",
+      far: "You are far from Nizhny. Tap the map to drop a pin.",
+      noGeo: "This browser has no location. Tap the map to drop a pin.",
+      offline: "You are offline. The list, photos and saved places still work. The map returns with the network.",
+      loading: "Loading the map…", mapFail: "The map did not open. The list still works.",
+      walks: "Read the city", min: "min", toilet: "Toilet", show: "Show on the map",
+      clear: "Clear", up: "Up", down: "Down", remove: "Remove",
+      total: "On foot", saveR: "Save route", savedR: "Saved routes", load: "Open",
+      name: "Route name", noneStops: "Add places from a card — the “Add to route” button.",
+      blurb: "A guide to Nizhny Novgorod. No account. Favourites and routes stay in this browser.",
+      privacy: "Location is asked only from the Find me button and is not sent to our server. A route is calculated when you build one.",
+      chapter: "Chapter", next: "Next", prev: "Back", close: "Close",
+      freeYes: "Free", paid: "Ticket", kidsYes: "With kids"
+    }
+  };
+
+  function t(key) { return COPY[state.lang][key]; }
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      if (c === "&") return "\u0026amp;";
+      if (c === "<") return "\u0026lt;";
+      if (c === ">") return "\u0026gt;";
+      if (c === '"') return "\u0026quot;";
+      return "\u0026#39;";
+    });
+  }
+  function photo(src) {
+    return new URL(src, location.href).href;
+  }
+  function hav(a, b) {
+    var R = 6371000, p = Math.PI / 180;
+    var dLat = (b.lat - a.lat) * p, dLon = (b.lon - a.lon) * p;
+    var h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * p) * Math.cos(b.lat * p) * Math.sin(dLon / 2) ** 2;
+    return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
+  }
+  function fmt(m) {
+    if (!isFinite(m)) return "—";
+    if (m < 950) return Math.max(10, Math.round(m / 10) * 10) + (state.lang === "ru" ? " м" : " m");
+    var km = m / 1000;
+    var text = km < 10 ? km.toFixed(1) : String(Math.round(km));
+    return text + (state.lang === "ru" ? " км" : " km");
+  }
+  function fmtMin(sec) {
+    var m = Math.max(1, Math.round(sec / 60));
+    if (m < 60) return m + (state.lang === "ru" ? " мин" : " min");
+    var h = Math.floor(m / 60), r = m % 60;
+    return r ? h + (state.lang === "ru" ? " ч " : " h ") + r + (state.lang === "ru" ? " мин" : " min") : h + (state.lang === "ru" ? " ч" : " h");
+  }
+  function openNow(p) {
+    if (p.always || !p.openDays.length || p.from == null) return true;
+    var now = new Date();
+    if (p.openDays.indexOf(now.getDay()) < 0) return false;
+    var hour = now.getHours() + now.getMinutes() / 60;
+    return hour >= p.from && hour < p.to;
+  }
+  function nearCity(p) { return p.lat > 56.15 && p.lat < 56.45 && p.lon > 43.7 && p.lon < 44.35; }
+  function origin() { return state.user || CITY; }
+
+  var saved = {};
+  try { saved = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { saved = {}; }
+  var params = new URLSearchParams(location.search);
+  if (location.pathname.indexOf("/sadik") >= 0) params.set("panel", "kids");
+  if (location.pathname.indexOf("/privacy") >= 0) params.set("panel", "about");
+  var placePath = location.pathname.match(/\/place\/([^/]+)/);
+  if (placePath && !params.get("place")) params.set("place", decodeURIComponent(placePath[1]));
+  var state = {
+    lang: params.get("lang") === "en" || saved.lang === "en" ? "en" : "ru",
+    panel: params.get("panel") || "places",
+    sheet: "open",
+    filter: "all",
+    query: "",
+    selected: params.get("place") && byId[params.get("place")] ? params.get("place") : null,
+    fav: Array.isArray(saved.fav) ? saved.fav : [],
+    seen: Array.isArray(saved.seen) ? saved.seen : [],
+    stops: params.get("stops") ? params.get("stops").split(",").filter(function (id) { return byId[id]; }) : (Array.isArray(saved.stops) ? saved.stops.filter(function (id) { return byId[id]; }) : []),
+    user: saved.user && nearCity(saved.user) ? saved.user : null,
+    notice: "",
+    geoBusy: false,
+    style: saved.style === "satellite" ? "satellite" : "day",
+    walk: params.get("walk") || null,
+    chapter: 0,
+    kids: params.get("kids") || null,
+    route: null,
+    copied: false,
+    routes: Array.isArray(saved.routes) ? saved.routes : [],
+    routeName: ""
+  };
+  if (["places", "kids", "route", "about"].indexOf(state.panel) < 0) state.panel = "places";
+  if (state.kids) state.panel = "kids";
+  if (state.walk) state.panel = "places";
+
+  function persist() {
+    try {
+      localStorage.setItem(KEY, JSON.stringify({
+        lang: state.lang, fav: state.fav, seen: state.seen, stops: state.stops,
+        user: state.user, style: state.style, routes: state.routes
+      }));
+    } catch (e) {}
+  }
+
+  function visible() {
+    var q = state.query.trim().toLowerCase();
+    return PLACES.filter(function (p) {
+      if (q && (p.name.ru + " " + p.name.en).toLowerCase().indexOf(q) < 0) return false;
+      if (state.filter === "kids") return p.kids;
+      if (state.filter === "free") return p.price === "free";
+      if (state.filter === "open") return openNow(p);
+      if (state.filter === "saved") return state.fav.indexOf(p.id) >= 0;
+      if (state.filter === "all") return true;
+      return p.category === state.filter;
+    }).sort(function (a, b) { return hav(origin(), a) - hav(origin(), b); });
+  }
+
+  function nearestCafes(p) {
+    return DATA.cafes.map(function (c) {
+      return { c: c, m: hav(p, c) };
+    }).sort(function (a, b) { return a.m - b.m; }).slice(0, 4);
+  }
+  function cafeUrl(c) {
+    var q = encodeURIComponent([c.name, c.street, c.house, "Нижний Новгород"].filter(Boolean).join(" "));
+    return "https://yandex.ru/maps/47/nizhny-novgorod/search/" + q + "/?ll=" + c.lon + "%2C" + c.lat + "&z=17";
+  }
+  function transitUrl(p) {
+    return "https://yandex.ru/maps/?rtext=~" + p.lat + "%2C" + p.lon + "&rtt=mt";
+  }
+  function stopUrl(r) {
+    var q = encodeURIComponent(r.stop + " остановка Нижний Новгород");
+    return "https://yandex.ru/maps/47/nizhny-novgorod/search/" + q + "/?ll=" + r.lon + "%2C" + r.lat + "&z=17";
+  }
+  function pointUrl(p, kind) {
+    if (kind === "g") return "https://www.google.com/maps/search/?api=1&query=" + p.lat + "," + p.lon;
+    return "https://yandex.ru/maps/?pt=" + p.lon + "," + p.lat + "&z=17&l=map";
+  }
+  function dirUrl(kind) {
+    var pts = [];
+    if (state.user) pts.push(state.user);
+    state.stops.forEach(function (id) { pts.push(byId[id]); });
+    if (!pts.length) return kind === "g" ? "https://www.google.com/maps/search/?api=1&query=Nizhny+Novgorod" : "https://yandex.ru/maps/47/nizhny-novgorod/";
+    if (kind === "g") {
+      if (pts.length === 1) return pointUrl(pts[0], "g");
+      var via = pts.slice(1, -1).map(function (p) { return p.lat + "," + p.lon; }).join("|");
+      return "https://www.google.com/maps/dir/?api=1&origin=" + pts[0].lat + "," + pts[0].lon +
+        "&destination=" + pts[pts.length - 1].lat + "," + pts[pts.length - 1].lon +
+        (via ? "&waypoints=" + encodeURIComponent(via) : "") + "&travelmode=walking";
+    }
+    return "https://yandex.ru/maps/?rtext=" + encodeURIComponent(pts.map(function (p) { return p.lat + "," + p.lon; }).join("~")) + "&rtt=pd";
+  }
+
+  var side = document.getElementById("side");
+  var panel = document.getElementById("panel");
+  var tabs = document.getElementById("tabs");
+  var styles = document.getElementById("styles");
+
+  function draw() {
+    document.documentElement.lang = state.lang;
+    document.title = t("brand") + " · " + t("city");
+    document.getElementById("brand").textContent = t("brand");
+    document.querySelector(".brand small").textContent = t("city");
+    var loc = document.getElementById("locate");
+    loc.disabled = state.geoBusy;
+    loc.querySelector(".find-label").textContent = state.geoBusy ? t("finding") : t("find");
+    document.getElementById("lang").textContent = state.lang === "ru" ? "EN" : "RU";
+    side.classList.toggle("peek", state.sheet === "peek");
+    side.style.setProperty("--sheet", state.sheet === "peek" ? "7.5rem" : "min(58dvh, 32rem)");
+    document.querySelector(".workspace").style.setProperty("--sheet", state.sheet === "peek" ? "7.5rem" : "min(58dvh, 32rem)");
+    var off = document.getElementById("offline");
+    off.hidden = navigator.onLine;
+    off.textContent = t("offline");
+    tabs.innerHTML = ["places", "kids", "route", "about"].map(function (id) {
+      return '<button type="button" data-tab="' + id + '" class="' + (state.panel === id ? "on" : "") + '">' + esc(t(id)) + "</button>";
+    }).join("");
+    styles.innerHTML = '<button type="button" data-style="day" class="' + (state.style === "day" ? "on" : "") + '">' + esc(t("day")) +
+      '</button><button type="button" data-style="satellite" class="' + (state.style === "satellite" ? "on" : "") + '">' + esc(t("sat")) + "</button>";
+    if (state.panel === "places") panel.innerHTML = state.walk ? walkView() : (state.selected ? detail(byId[state.selected]) : listView());
+    else if (state.panel === "kids") panel.innerHTML = kidsView();
+    else if (state.panel === "route") panel.innerHTML = routeView();
+    else panel.innerHTML = aboutView();
+    if (map) requestAnimationFrame(function () { map.resize(); });
+  }
+
+  function listView() {
+    var filters = ["all", "kidf", "free", "open", "history", "temple", "culture", "ride", "saved"];
+    var chips = filters.map(function (id) {
+      var key = id === "kidf" ? "kids" : id;
+      var on = (id === "kidf" ? state.filter === "kids" : state.filter === id);
+      return '<button type="button" class="chip' + (on ? " on" : "") + '" data-filter="' + (id === "kidf" ? "kids" : id) + '">' + esc(t(id)) + "</button>";
+    }).join("");
+    var cards = visible().map(function (p) {
+      var d = fmt(hav(origin(), p));
+      return '<li><button type="button" class="card" data-place="' + p.id + '">' +
+        '<img class="thumb" alt="" src="' + esc(photo(p.image)) + '" data-fallback="' + esc(p.name[state.lang].slice(0, 1)) + '">' +
+        '<span class="copy"><span class="title">' + esc(p.name[state.lang]) + "</span>" +
+        '<span class="meta"><span class="dist">' + esc(d) + "</span>" +
+        (state.fav.indexOf(p.id) >= 0 ? "<span>♥</span>" : "") +
+        (state.seen.indexOf(p.id) >= 0 ? "<span>✓</span>" : "") +
+        "</span></span></button></li>";
+    }).join("");
+    var walks = DATA.walks.map(function (w) {
+      return '<li><button type="button" class="walk-card" data-walk="' + w.id + '"><span class="kicker">' + esc(w.kicker[state.lang]) + " · " + w.minutes + " " + esc(t("min")) +
+        "</span><strong>" + esc(w.title[state.lang]) + "</strong><span class=\"note\">" + esc(w.thesis[state.lang]) + "</span></button></li>";
+    }).join("");
+    return '<div class="panel"><input class="field" id="q" placeholder="' + esc(t("search")) + '" value="' + esc(state.query) + '">' +
+      '<div class="chips">' + chips + "</div>" +
+      (state.notice ? '<p class="note warn">' + esc(state.notice) + "</p>" : "") +
+      (cards ? '<ul class="list" id="place-list">' + cards + "</ul>" : '<p class="empty">' + esc(t("empty")) + "</p>") +
+      "<h2 class=\"kicker\">" + esc(t("walks")) + "</h2><ul class=\"list\">" + walks + "</ul></div>";
+  }
+
+  function rideLine(r) {
+    if (!r) return "";
+    var bits = [];
+    if (r.bus.length) bits.push(t("bus") + " " + r.bus.join(", "));
+    if (r.trolley.length) bits.push(t("trolley") + " " + r.trolley.join(", "));
+    if (r.tram.length) bits.push(t("tram") + " " + r.tram.join(", "));
+    return bits.join(" · ");
+  }
+
+  function detail(p) {
+    var ride = DATA.rides[p.id];
+    var line = rideLine(ride);
+    var cafes = nearestCafes(p).map(function (x) {
+      return '<li><a class="row" target="_blank" rel="noreferrer" href="' + esc(cafeUrl(x.c)) + '"><span>' + esc(x.c.name) +
+        '</span><span class="dist">' + esc(fmt(x.m)) + " · " + esc(t("onMap")) + "</span></a></li>";
+    }).join("");
+    var how = '<div class="nearby"><h3>' + esc(t("how")) + "</h3><ul class=\"list\">" +
+      (ride ? '<li><a class="row" target="_blank" rel="noreferrer" href="' + esc(stopUrl(ride)) + '"><span>' + esc(t("stop")) + " «" + esc(ride.stop) + "»</span><span class=\"dist\">" + esc(fmt(ride.meters)) + "</span></a></li>" : "") +
+      '<li><a class="row" target="_blank" rel="noreferrer" href="' + esc(transitUrl(p)) + '"><span>' + esc(line || t("yRoute")) + '</span><span class="dist">' + esc(t("yRoute")) + "</span></a></li></ul></div>";
+    var others = PLACES.map(function (x) { return { x: x, m: hav(p, x) }; }).filter(function (x) { return x.x.id !== p.id; }).sort(function (a, b) { return a.m - b.m; }).slice(0, 3);
+    var near = others.map(function (x) {
+      return '<li><button type="button" class="row" data-place="' + x.x.id + '"><span>' + esc(x.x.name[state.lang]) + '</span><span class="dist">' + esc(fmt(x.m)) + "</span></button></li>";
+    }).join("");
+    var onRoute = state.stops.indexOf(p.id) >= 0;
+    return '<div class="panel"><button type="button" class="text-btn" id="back">' + esc(t("back")) + "</button>" +
+      '<img class="hero" alt="" src="' + esc(photo(p.image)) + '">' +
+      '<p class="kicker">' + esc(p.category) + (p.year ? " · " + esc(p.year) : "") + (p.kids ? " · " + esc(t("kidsYes")) : "") + " · " + esc(p.price === "free" ? t("freeYes") : t("paid")) + "</p>" +
+      "<h2 class=\"display\">" + esc(p.name[state.lang]) + "</h2>" +
+      '<p class="dist">' + esc(fmt(hav(origin(), p))) + "</p>" +
+      '<p class="note">' + esc(p.description[state.lang]) + "</p>" +
+      '<dl class="facts"><div><dt>' + esc(t("hours")) + "</dt><dd>" + esc(p.hours[state.lang]) + " " + esc(openNow(p) ? t("openNow") : t("closedNow")) + ".</dd></div></dl>" +
+      how +
+      '<div class="nearby"><h3>' + esc(t("cafes")) + "</h3><ul class=\"list\">" + cafes + "</ul></div>" +
+      '<div class="actions">' +
+      '<button type="button" class="btn primary" data-act="stop">' + esc(onRoute ? t("added") : t("add")) + "</button>" +
+      '<button type="button" class="btn" data-act="fav">' + esc(state.fav.indexOf(p.id) >= 0 ? t("favOn") : t("fav")) + "</button>" +
+      '<button type="button" class="btn" data-act="seen">' + esc(state.seen.indexOf(p.id) >= 0 ? t("seenOn") : t("seen")) + "</button>" +
+      '<a class="btn" target="_blank" rel="noreferrer" href="' + esc(pointUrl(p, "y")) + '">' + esc(t("yandex")) + "</a>" +
+      '<a class="btn" target="_blank" rel="noreferrer" href="' + esc(pointUrl(p, "g")) + '">' + esc(t("google")) + "</a>" +
+      '<button type="button" class="btn" data-act="share">' + esc(state.copied ? t("copied") : t("share")) + "</button></div>" +
+      '<div class="nearby"><h3>' + esc(t("nearby")) + "</h3><ul class=\"list\">" + near + "</ul></div></div>";
+  }
+
+  function walkView() {
+    var w = DATA.walks.filter(function (x) { return x.id === state.walk; })[0];
+    if (!w) return listView();
+    var id = w.stops[state.chapter];
+    var p = byId[id];
+    var note = w.notes[state.chapter] || { ru: "", en: "" };
+    return '<div class="panel"><button type="button" class="text-btn" id="back">' + esc(t("close")) + "</button>" +
+      '<p class="kicker">' + esc(w.kicker[state.lang]) + " · " + w.minutes + " " + esc(t("min")) + "</p>" +
+      "<h2 class=\"display\">" + esc(w.title[state.lang]) + "</h2>" +
+      '<p class="thesis">' + esc(w.thesis[state.lang]) + "</p>" +
+      '<p class="chapter">' + esc(t("chapter")) + " " + (state.chapter + 1) + " / " + w.stops.length + "</p>" +
+      (p ? '<button type="button" class="row" data-place="' + p.id + '"><span>' + esc(p.name[state.lang]) + "</span></button><p class=\"note\">" + esc(note[state.lang]) + "</p>" : "") +
+      '<div class="actions"><button type="button" class="btn" id="prev" ' + (state.chapter ? "" : "disabled") + ">" + esc(t("prev")) +
+      '</button><button type="button" class="btn primary" id="next">' + esc(state.chapter < w.stops.length - 1 ? t("next") : t("show")) + "</button></div></div>";
+  }
+
+  function kidsView() {
+    if (state.kids) {
+      var k = DATA.kids.filter(function (x) { return x.id === state.kids; })[0];
+      if (!k) { state.kids = null; return kidsView(); }
+      var rows = k.stops.map(function (id, i) {
+        var p = byId[id];
+        return '<li class="stop"><span class="num">' + (i + 1) + '</span><button type="button" class="row" data-place="' + id + '"><span>' + esc(p ? p.name[state.lang] : id) + "</span></button></li>";
+      }).join("");
+      return '<div class="panel"><button type="button" class="text-btn" id="kids-back">' + esc(t("back")) + "</button>" +
+        '<p class="kicker">' + k.minutes + " " + esc(t("min")) + "</p><h2 class=\"display\">" + esc(k.title[state.lang]) + "</h2>" +
+        '<p class="note">' + esc(k.summary[state.lang]) + "</p><ul class=\"list\">" + rows + "</ul>" +
+        '<dl class="facts"><div><dt>' + esc(t("toilet")) + "</dt><dd>" + esc(k.toilet[state.lang]) + "</dd></div></dl>" +
+        '<button type="button" class="btn primary" id="kids-map">' + esc(t("show")) + "</button></div>";
+    }
+    var cards = DATA.kids.map(function (k) {
+      return '<li><button type="button" class="walk-card" data-kids="' + k.id + '"><span class="kicker">' + k.minutes + " " + esc(t("min")) +
+        "</span><strong>" + esc(k.title[state.lang]) + "</strong><span class=\"note\">" + esc(k.summary[state.lang]) + "</span></button></li>";
+    }).join("");
+    return '<div class="panel"><h2 class="display">' + esc(t("kids")) + "</h2><ul class=\"list\">" + cards + "</ul></div>";
+  }
+
+  function routeView() {
+    var rows = state.stops.map(function (id, i) {
+      var p = byId[id];
+      return '<li class="stop"><span class="num">' + (i + 1) + '</span><span class="row"><span>' + esc(p.name[state.lang]) +
+        '</span></span><button type="button" class="icon-btn" data-move="-1" data-id="' + id + '" aria-label="' + esc(t("up")) + '">↑</button>' +
+        '<button type="button" class="icon-btn" data-move="1" data-id="' + id + '" aria-label="' + esc(t("down")) + '">↓</button>' +
+        '<button type="button" class="icon-btn" data-remove="' + id + '" aria-label="' + esc(t("remove")) + '">×</button></li>';
+    }).join("");
+    var savedRows = state.routes.map(function (r) {
+      return '<li><button type="button" class="row" data-load="' + esc(r.id) + '"><span>' + esc(r.name) + '</span><span class="dist">' + r.stops.length + "</span></button></li>";
+    }).join("");
+    var sum = state.route ? fmt(state.route.meters) + " · " + fmtMin(state.route.seconds) : "—";
+    return '<div class="panel">' +
+      (state.notice ? '<p class="note warn">' + esc(state.notice) + "</p>" : "") +
+      (rows ? '<ul class="list">' + rows + "</ul>" : '<p class="empty">' + esc(t("noneStops")) + "</p>") +
+      '<p class="note"><span>' + esc(t("total")) + "</span> <strong>" + esc(sum) + "</strong></p>" +
+      '<div class="actions"><button type="button" class="btn" id="clear" ' + (state.stops.length ? "" : "disabled") + ">" + esc(t("clear")) +
+      '</button><button type="button" class="btn" data-act="share">' + esc(state.copied ? t("copied") : t("share")) + "</button>" +
+      '<a class="btn" target="_blank" rel="noreferrer" href="' + esc(dirUrl("y")) + '">' + esc(t("yandex")) + "</a>" +
+      '<a class="btn" target="_blank" rel="noreferrer" href="' + esc(dirUrl("g")) + '">' + esc(t("google")) + "</a></div>" +
+      '<form id="save-route" class="actions"><input class="field" id="route-name" placeholder="' + esc(t("name")) + '" value="' + esc(state.routeName) + '">' +
+      '<button class="btn primary" type="submit" ' + (state.stops.length ? "" : "disabled") + ">" + esc(t("saveR")) + "</button></form>" +
+      (savedRows ? "<h3>" + esc(t("savedR")) + "</h3><ul class=\"list\">" + savedRows + "</ul>" : "") +
+      "</div>";
+  }
+
+  function aboutView() {
+    return '<div class="panel"><h2 class="display">' + esc(t("brand")) + "</h2><p class=\"note\">" + esc(t("blurb")) + "</p><p class=\"note\">" + esc(t("privacy")) + "</p></div>";
+  }
+
+  document.body.addEventListener("click", function (ev) {
+    var tab = ev.target.closest("[data-tab]");
+    if (tab) { state.panel = tab.getAttribute("data-tab"); state.selected = null; state.walk = null; draw(); return; }
+    var st = ev.target.closest("[data-style]");
+    if (st) { state.style = st.getAttribute("data-style"); persist(); applyStyle(); draw(); return; }
+    var filter = ev.target.closest("[data-filter]");
+    if (filter) { state.filter = filter.getAttribute("data-filter"); draw(); syncMarkers(); return; }
+    var place = ev.target.closest("[data-place]");
+    if (place) { select(place.getAttribute("data-place")); return; }
+    var walk = ev.target.closest("[data-walk]");
+    if (walk) { state.walk = walk.getAttribute("data-walk"); state.chapter = 0; state.panel = "places"; draw(); focus(byId[DATA.walks.filter(function (w) { return w.id === state.walk; })[0].stops[0]]); return; }
+    var kids = ev.target.closest("[data-kids]");
+    if (kids) { state.kids = kids.getAttribute("data-kids"); state.panel = "kids"; draw(); return; }
+    if (ev.target.closest("#back")) { state.selected = null; state.walk = null; draw(); return; }
+    if (ev.target.closest("#kids-back")) { state.kids = null; draw(); return; }
+    if (ev.target.closest("#prev")) { state.chapter = Math.max(0, state.chapter - 1); draw(); focusChapter(); return; }
+    if (ev.target.closest("#next")) {
+      var w = DATA.walks.filter(function (x) { return x.id === state.walk; })[0];
+      if (!w) return;
+      if (state.chapter < w.stops.length - 1) { state.chapter++; draw(); focusChapter(); }
+      else { state.stops = w.stops.slice(); state.panel = "route"; state.walk = null; persist(); draw(); buildRoute(); syncMarkers(); }
+      return;
+    }
+    if (ev.target.closest("#kids-map")) {
+      var k = DATA.kids.filter(function (x) { return x.id === state.kids; })[0];
+      if (!k) return;
+      state.stops = k.stops.slice();
+      state.panel = "route";
+      persist();
+      draw();
+      buildRoute();
+      syncMarkers();
+      return;
+    }
+    var act = ev.target.closest("[data-act]");
+    if (act && state.selected) {
+      var id = state.selected;
+      var kind = act.getAttribute("data-act");
+      if (kind === "stop") {
+        var i = state.stops.indexOf(id);
+        if (i >= 0) state.stops.splice(i, 1); else state.stops.push(id);
+        persist(); draw(); buildRoute(); syncMarkers();
+      } else if (kind === "fav") {
+        var f = state.fav.indexOf(id);
+        if (f >= 0) state.fav.splice(f, 1); else state.fav.push(id);
+        persist(); draw();
+      } else if (kind === "seen") {
+        var s = state.seen.indexOf(id);
+        if (s >= 0) state.seen.splice(s, 1); else state.seen.push(id);
+        persist(); draw();
+      } else if (kind === "share") share();
+      return;
+    }
+    if (act && act.getAttribute("data-act") === "share") { share(); return; }
+    var mv = ev.target.closest("[data-move]");
+    if (mv) {
+      var idm = mv.getAttribute("data-id");
+      var dir = Number(mv.getAttribute("data-move"));
+      var idx = state.stops.indexOf(idm);
+      var j = idx + dir;
+      if (idx >= 0 && j >= 0 && j < state.stops.length) {
+        var tmp = state.stops[idx]; state.stops[idx] = state.stops[j]; state.stops[j] = tmp;
+        persist(); draw(); buildRoute(); syncMarkers();
+      }
+      return;
+    }
+    var rm = ev.target.closest("[data-remove]");
+    if (rm) {
+      state.stops = state.stops.filter(function (id) { return id !== rm.getAttribute("data-remove"); });
+      persist(); draw(); buildRoute(); syncMarkers();
+      return;
+    }
+    if (ev.target.closest("#clear")) { state.stops = []; state.route = null; persist(); draw(); paintRoute(); syncMarkers(); return; }
+    var load = ev.target.closest("[data-load]");
+    if (load) {
+      var found = state.routes.filter(function (r) { return r.id === load.getAttribute("data-load"); })[0];
+      if (found) { state.stops = found.stops.filter(function (id) { return byId[id]; }); persist(); draw(); buildRoute(); syncMarkers(); }
+    }
+  });
+
+  document.body.addEventListener("input", function (ev) {
+    if (ev.target.id === "q") { state.query = ev.target.value; draw(); syncMarkers(); var q = document.getElementById("q"); if (q) { q.focus(); var n = q.value.length; q.setSelectionRange(n, n); } }
+    if (ev.target.id === "route-name") state.routeName = ev.target.value;
+  });
+  document.body.addEventListener("submit", function (ev) {
+    if (ev.target.id === "save-route") {
+      ev.preventDefault();
+      if (!state.stops.length) return;
+      var name = state.routeName.trim() || (state.lang === "ru" ? "Маршрут" : "Route");
+      state.routes.unshift({ id: String(Date.now()), name: name, stops: state.stops.slice() });
+      state.routeName = "";
+      persist(); draw();
+    }
+  });
+
+  document.getElementById("locate").onclick = locate;
+  document.getElementById("lang").onclick = function () { state.lang = state.lang === "ru" ? "en" : "ru"; persist(); draw(); syncMarkers(); };
+  document.getElementById("sheet").onclick = function () { state.sheet = state.sheet === "open" ? "peek" : "open"; draw(); };
+
+  function select(id) {
+    state.selected = id;
+    state.panel = "places";
+    state.sheet = "open";
+    state.walk = null;
+    draw();
+    syncMarkers();
+    focus(byId[id]);
+  }
+  function focus(p) {
+    if (map && p) map.flyTo({ center: [p.lon, p.lat], zoom: Math.max(map.getZoom(), 15), duration: reduced() ? 0 : 700 });
+  }
+  function focusChapter() {
+    var w = DATA.walks.filter(function (x) { return x.id === state.walk; })[0];
+    if (w) focus(byId[w.stops[state.chapter]]);
+  }
+  function share() {
+    var u = new URL(location.href);
+    ["stops", "place", "kids", "panel", "walk", "lang"].forEach(function (k) { u.searchParams.delete(k); });
+    if (state.stops.length) u.searchParams.set("stops", state.stops.join(","));
+    if (state.selected) u.searchParams.set("place", state.selected);
+    if (state.panel === "kids") u.searchParams.set("panel", "kids");
+    if (state.kids) u.searchParams.set("kids", state.kids);
+    var url = u.toString();
+    function done() { state.copied = true; draw(); setTimeout(function () { state.copied = false; draw(); }, 1600); }
+    if (navigator.share) navigator.share({ title: t("brand"), url: url }).then(done).catch(function () { copy(url, done); });
+    else copy(url, done);
+  }
+  function copy(url, done) {
+    if (navigator.clipboard) navigator.clipboard.writeText(url).then(done).catch(function () { done(); });
+    else done();
+  }
+  function locate() {
+    if (!navigator.geolocation) { state.notice = t("noGeo"); draw(); return; }
+    state.geoBusy = true; draw();
+    navigator.geolocation.getCurrentPosition(function (pos) {
+      var p = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+      state.geoBusy = false;
+      if (!nearCity(p)) state.notice = t("far");
+      else { state.user = p; state.notice = ""; focus(p); }
+      persist(); paintUser(); draw(); buildRoute();
+    }, function () {
+      state.geoBusy = false;
+      state.notice = t("denied");
+      draw();
+    }, { enableHighAccuracy: false, timeout: 8000, maximumAge: 120000 });
+  }
+
+  var map = null, markers = [], userMarker = null, styleToken = 0;
+  function reduced() { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; }
+  function satStyle() {
+    return {
+      version: 8,
+      sources: { esri: { type: "raster", tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"], tileSize: 256, maxzoom: 19 } },
+      layers: [{ id: "esri", type: "raster", source: "esri" }]
+    };
+  }
+  function bootMap() {
+    var status = document.getElementById("map-status");
+    if (!window.maplibregl) { status.hidden = false; status.textContent = t("mapFail"); return; }
+    status.hidden = false; status.textContent = t("loading");
+    try {
+      map = new maplibregl.Map({
+        container: "map",
+        style: state.style === "satellite" ? satStyle() : "https://tiles.openfreemap.org/styles/liberty",
+        center: [44.002, 56.3287],
+        zoom: 12.8,
+        minZoom: 11,
+        maxZoom: state.style === "satellite" ? 19 : 18.5,
+        attributionControl: true,
+        dragRotate: false,
+        pitchWithRotate: false,
+        fadeDuration: 0,
+        maxPitch: 0
+      });
+    } catch (e) {
+      status.textContent = t("mapFail");
+      return;
+    }
+    map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
+    map.on("load", function () {
+      status.hidden = true;
+      ensureRoute();
+      paintRoute();
+      syncMarkers();
+      paintUser();
+      map.resize();
+      if (state.selected) focus(byId[state.selected]);
+    });
+    map.on("error", function () { status.hidden = false; status.textContent = t("mapFail"); });
+    map.on("click", function (e) {
+      if (e.originalEvent.target.closest && e.originalEvent.target.closest(".cc-pin")) return;
+      state.user = { lat: e.lngLat.lat, lon: e.lngLat.lng };
+      state.notice = "";
+      persist();
+      paintUser();
+      draw();
+      buildRoute();
+    });
+    new ResizeObserver(function () { if (map) map.resize(); }).observe(document.querySelector(".map-wrap"));
+  }
+  function ensureRoute() {
+    if (!map.getSource("route")) {
+      map.addSource("route", { type: "geojson", data: emptyLine() });
+      map.addLayer({ id: "route-casing", type: "line", source: "route", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#ffffff", "line-width": 8 } });
+      map.addLayer({ id: "route-line", type: "line", source: "route", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#0071e3", "line-width": 4 } });
+    }
+  }
+  function emptyLine() { return { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: [] } }; }
+  function paintRoute() {
+    if (!map || !map.isStyleLoaded() || !map.getSource("route")) return;
+    var coords = state.route ? state.route.coords : [];
+    map.getSource("route").setData({ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: coords } });
+  }
+  function syncMarkers() {
+    if (!map) return;
+    markers.forEach(function (m) { m.remove(); });
+    markers = [];
+    var shown = visible();
+    if (state.selected && !shown.some(function (p) { return p.id === state.selected; })) shown = shown.concat([byId[state.selected]]);
+    state.stops.forEach(function (id) {
+      if (!shown.some(function (p) { return p.id === id; })) shown.push(byId[id]);
+    });
+    shown.forEach(function (p) {
+      if (!p) return;
+      var el = document.createElement("button");
+      el.type = "button";
+      var n = state.stops.indexOf(p.id);
+      var on = state.selected === p.id;
+      el.className = "cc-pin" + (n >= 0 ? " is-stop" : "") + (on ? " is-on" : "");
+      el.innerHTML = '<svg viewBox="0 0 36 48" aria-hidden="true"><path class="cc-pin-body" d="M18 46c.4 0 14-15.2 14-28a14 14 0 1 0-28 0c0 12.8 13.6 28 14 28z"/><circle class="cc-pin-dot" cx="18" cy="18" r="4.4"/><text class="cc-pin-num" x="18" y="18" text-anchor="middle" dominant-baseline="central">' + (n >= 0 ? n + 1 : "") + "</text></svg>";
+      el.addEventListener("click", function (ev) { ev.stopPropagation(); select(p.id); });
+      var marker = new maplibregl.Marker({ element: el, anchor: "bottom" }).setLngLat([p.lon, p.lat]).addTo(map);
+      if (el.parentElement) el.parentElement.style.zIndex = on ? "5" : n >= 0 ? "3" : "1";
+      markers.push(marker);
+    });
+  }
+  function paintUser() {
+    if (!map) return;
+    if (userMarker) { userMarker.remove(); userMarker = null; }
+    if (!state.user) return;
+    var el = document.createElement("div");
+    el.className = "cc-user";
+    el.innerHTML = "<span></span>";
+    userMarker = new maplibregl.Marker({ element: el, anchor: "center" }).setLngLat([state.user.lon, state.user.lat]).addTo(map);
+  }
+  function applyStyle() {
+    if (!map) return;
+    var token = ++styleToken;
+    var style = state.style === "satellite" ? satStyle() : "https://tiles.openfreemap.org/styles/liberty";
+    map.setMaxZoom(state.style === "satellite" ? 19 : 18.5);
+    map.setStyle(style);
+    map.once("style.load", function () {
+      if (token !== styleToken) return;
+      ensureRoute();
+      paintRoute();
+      syncMarkers();
+      paintUser();
+    });
+  }
+  var routeTimer = 0;
+  function buildRoute() {
+    window.clearTimeout(routeTimer);
+    routeTimer = window.setTimeout(runRoute, 250);
+  }
+  function runRoute() {
+    var pts = [];
+    if (state.user) pts.push(state.user);
+    state.stops.forEach(function (id) { if (byId[id]) pts.push(byId[id]); });
+    if (pts.length < 2) { state.route = null; paintRoute(); if (state.panel === "route") draw(); return; }
+    var path = pts.map(function (p) { return p.lon + "," + p.lat; }).join(";");
+    var straight = { coords: pts.map(function (p) { return [p.lon, p.lat]; }), meters: 0, seconds: 0 };
+    for (var i = 1; i < pts.length; i++) straight.meters += hav(pts[i - 1], pts[i]);
+    straight.seconds = straight.meters / 1.25;
+    fetch("https://router.project-osrm.org/route/v1/foot/" + path + "?overview=full&geometries=geojson")
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        var route = data.routes && data.routes[0];
+        if (!route) throw new Error("empty");
+        state.route = { coords: route.geometry.coordinates, meters: route.distance, seconds: route.duration };
+        paintRoute();
+        if (state.panel === "route") draw();
+      })
+      .catch(function () {
+        state.route = straight;
+        paintRoute();
+        if (state.panel === "route") draw();
+      });
+  }
+
+  document.querySelectorAll("img").forEach(bindImg);
+  new MutationObserver(function () {
+    panel.querySelectorAll("img").forEach(bindImg);
+  }).observe(panel, { childList: true, subtree: true });
+  function bindImg(img) {
+    if (img.dataset.bound) return;
+    img.dataset.bound = "1";
+    img.addEventListener("error", function () {
+      var letter = img.getAttribute("data-fallback") || "";
+      var box = document.createElement(img.classList.contains("hero") ? "div" : "div");
+      box.className = img.className + " fallback";
+      box.textContent = letter;
+      img.replaceWith(box);
+    });
+  }
+
+  window.addEventListener("online", draw);
+  window.addEventListener("offline", draw);
+  draw();
+  bootMap();
+  if (state.stops.length > 1 || (state.user && state.stops.length)) buildRoute();
+})();
+</script>
+</body>
+</html>
